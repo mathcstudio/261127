@@ -576,6 +576,21 @@ mjx-container[jax="SVG"][display="true"] { overflow: visible; }
 .pl-guide.strong { stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 5 3; }
 .pl-int text { font-family: Georgia, "Times New Roman", serif; font-size: 20px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .pl-int text.lim { font-size: 11px; }
+
+/* 2차시: 수직선 눈길과 속도 그래프 */
+.rd-panel { fill: rgba(255, 255, 255, .07); stroke: rgba(255, 255, 255, .18); }
+.rd-sep { stroke: rgba(255, 255, 255, .14); stroke-dasharray: 2 4; }
+.rd-axis { stroke: #DCE6F2; stroke-width: 1.2; }
+.rd-ax { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 12px; fill: #DCE6F2; }
+.rd-curve { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.rd-pos { fill: #2FA36B; fill-opacity: .85; }
+.rd-neg { fill: #E8505B; fill-opacity: .85; }
+.rd-cursor { stroke: #F2C14E; stroke-width: 1.4; }
+.rd-stat { font-family: var(--body); font-weight: 700; font-size: 10.5px; fill: #FFE7A0; }
+.rd-road { stroke: #6E8399; stroke-width: 2; }
+.rd-tick { stroke: #6E8399; stroke-width: 1.2; }
+.rd-num { font-family: Georgia, "Times New Roman", serif; font-size: 9.5px; fill: #6E8399; text-anchor: middle; }
+.sk.rd .sk-name { font-size: 9.5px; }
 </style>
 <script src="config.js"></script>
 </head>
@@ -1548,8 +1563,8 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
       '<circle class="sk-coat" cx="-11" cy="-11" r="6"/><circle class="sk-face" cx="-10" cy="-19" r="3.6"/><path class="sk-beard" d="M-13.4,-18 Q-10,-11 -6.6,-18Z"/>' +
       '<path class="sk-hat" d="M-13.8,-21 Q-10,-29 -4,-26 L-6.4,-21.5Z"/><circle class="sk-pom" cx="-4" cy="-26" r="1.6"/></g></g>';
   }
-  function houseSvg(x, j, on) {
-    var y = SK.G;
+  function houseSvg(x, j, on, base) {
+    var y = base || SK.G;
     return '<g class="sk-house' + (on ? " on" : "") + '" data-house="' + j + '"><rect class="sk-chim" x="' + (x + 3) + '" y="' + (y - 33) + '" width="5" height="10"/>' +
       '<path class="sk-wall" d="M' + (x - 11) + "," + y + " L" + (x - 11) + "," + (y - 16) + " L" + (x + 11) + "," + (y - 16) + " L" + (x + 11) + "," + y + 'Z"/>' +
       '<path class="sk-roof" d="M' + (x - 14) + "," + (y - 15) + " L" + x + "," + (y - 29) + " L" + (x + 14) + "," + (y - 15) + 'Z"/>' +
@@ -1557,6 +1572,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
       '<g class="sk-gift"><rect x="' + (x + 1.5) + '" y="' + (y - 41) + '" width="8" height="7" rx="1"/><path d="M' + (x + 5.5) + "," + (y - 41) + " l0,7 M" + (x + 1.5) + "," + (y - 37.5) + ' l8,0"/></g></g>';
   }
   function sceneSvg(ses, filled, at) {
+    if (ses === 2) return roadSvg(filled);
     var list = inSes(ses), N = list.length, h = "", j, i;
     h += '<rect class="sk-sky" x="0" y="0" width="380" height="196" rx="18"/>';
     [[52, 24], [118, 14], [176, 34], [238, 18], [300, 30], [352, 14], [84, 44], [270, 50]].forEach(function (p, k) { h += '<circle class="sk-star" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (k % 3 ? 1.2 : 1.8) + '"/>'; });
@@ -1581,6 +1597,91 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     var sx = skX(Math.min(at, N), N);
     h += sleighSvg(sx, skY(sx) - 8);
     return '<svg class="sk" viewBox="0 0 380 196" role="img" aria-label="' + ses + '차시: 산타 썰매가 곡선을 따라 날아가며 단계마다 집에 선물을 배달한다. 지금 ' + filled + " / " + N + '단계">' + h + "</svg>";
+  }
+  /* ====================================================================
+     2차시 테마: 수직선(눈길) 위를 왔다 갔다 하는 썰매. 위에는 속도–시간 그래프가 함께 그려진다.
+     앞으로 갈 때는 그래프 위쪽(초록), 뒤로 갈 때는 아래쪽(빨강)이 칠해지고, 루돌프가 몸을 돌리는 순간이 v=0 이다.
+     단계마다 집을 한 번 지나쳤다가 돌아와 선물을 놓는다. 화면에 위치와 움직인 거리를 함께 보여 준다.
+     LEGS[j] = [출발 위치, 가장 멀리 간 위치, 집 위치] (단계 j 의 길, 시간 j → j+1)
+     ==================================================================== */
+  var RD = { X0: 40, X1: 350, Y: 148, U: 31, GY: 50, GS: 2.2 }, LEGS = [[0, 5, 4], [4, 1, 2], [2, 9, 8], [8, 5, 6]];
+  function rdX(x) { return RD.X0 + RD.U * x; }
+  function gX(t) { return RD.X0 + (RD.X1 - RD.X0) * t / LEGS.length; }
+  function gY(v) { return RD.GY - v * RD.GS; }
+  function sm(u) { return u * u * (3 - 2 * u); }
+  /* 시각 t 에서 위치·속도·움직인 거리. 한 단계 안에서 처음·되돌아서는 순간·끝에 속도가 0.
+     되돌아오는 길에도 시간의 30% 이상을 주어 그래프의 아래쪽 넓이가 눈에 보이게 한다 */
+  function legAt(t) {
+    var j = Math.max(0, Math.min(LEGS.length - 1, Math.floor(t))), s = Math.max(0, Math.min(1, t - j)), L = LEGS[j];
+    var d1 = Math.abs(L[1] - L[0]), d2 = Math.abs(L[2] - L[1]), s0 = Math.min(0.7, d1 / (d1 + d2)), done = 0, x, v, dist;
+    for (var k = 0; k < j; k++) done += Math.abs(LEGS[k][1] - LEGS[k][0]) + Math.abs(LEGS[k][2] - LEGS[k][1]);
+    if (s <= s0) { var u = s / s0; x = L[0] + (L[1] - L[0]) * sm(u); v = (L[1] - L[0]) / s0 * 6 * u * (1 - u); dist = done + Math.abs(x - L[0]); }
+    else { var w = (s - s0) / (1 - s0); x = L[1] + (L[2] - L[1]) * sm(w); v = (L[2] - L[1]) / (1 - s0) * 6 * w * (1 - w); dist = done + d1 + Math.abs(x - L[1]); }
+    return { x: x, v: v, d: dist };
+  }
+  function fmt1(n) { var r = Math.round(n * 10) / 10; return (Math.abs(r) < 1e-9 ? 0 : r).toString(); }
+  /* 그래프 색칠(0 부터 t 까지): 위쪽(앞으로)과 아래쪽(뒤로)을 따로 */
+  function rdFill(t) {
+    if (t <= 1e-6) return "";
+    var n = Math.max(2, Math.round(80 * t)), pos = "M" + gX(0) + "," + RD.GY, neg = pos, i;
+    for (i = 0; i <= n; i++) { var tt = t * i / n, v = legAt(tt).v; pos += " L" + gX(tt).toFixed(1) + "," + gY(Math.max(0, v)).toFixed(1); neg += " L" + gX(tt).toFixed(1) + "," + gY(Math.min(0, v)).toFixed(1); }
+    var e = " L" + gX(t).toFixed(1) + "," + RD.GY + "Z";
+    return '<path class="rd-pos" d="' + pos + e + '"/><path class="rd-neg" d="' + neg + e + '"/>';
+  }
+  function rdSleigh(t) { var a = legAt(t), dir = a.v < -1e-6 ? -1 : a.v > 1e-6 ? 1 : (t > 0 ? legDir(t) : 1); return { x: rdX(a.x), dir: dir }; }
+  /* 멈춰 있을 때(단계 끝)는 그 단계에서 마지막으로 움직인 방향을 본다 */
+  function legDir(t) { var j = Math.min(LEGS.length - 1, Math.max(0, Math.ceil(t) - 1)), L = LEGS[j]; return L[2] >= L[1] ? 1 : -1; }
+  function rdSleighSvg(t) {
+    var p = rdSleigh(t);
+    return '<g class="rd-sleigh" id="rdSleigh" transform="translate(' + p.x.toFixed(1) + "," + (RD.Y - 7) + ") scale(" + p.dir + ',1)"><g class="sk-bob">' + sleighSvg(0, 0).replace(/^<g class="sk-sleigh" id="skSleigh" style="[^"]*"><g class="sk-bob">/, "").replace(/<\/g><\/g>$/, "") + "</g></g>";
+  }
+  function rdStat(t) { var a = legAt(t); return "위치 " + fmt1(a.x) + " · 움직인 거리 " + fmt1(a.d); }
+  function roadSvg(filled) {
+    var list = inSes(2), N = list.length, t = Math.min(filled, N), h = "", i;
+    h += '<rect class="sk-sky" x="0" y="0" width="380" height="196" rx="18"/>';
+    [[22, 104], [140, 100], [262, 106], [356, 98], [80, 112]].forEach(function (p, k) { h += '<circle class="sk-star" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (k % 2 ? 1.2 : 1.7) + '"/>'; });
+    /* 속도–시간 그래프 */
+    h += '<rect class="rd-panel" x="' + (RD.X0 - 26) + '" y="8" width="' + (RD.X1 - RD.X0 + 40) + '" height="86" rx="10"/>';
+    for (i = 1; i < N; i++) h += '<line class="rd-sep" x1="' + gX(i) + '" y1="14" x2="' + gX(i) + '" y2="88"/>';
+    h += '<g id="rdFill">' + rdFill(t) + "</g>";
+    var line = "";
+    for (i = 0; i <= 320; i++) { var tt = N * i / 320; line += (i ? " L" : "M") + gX(tt).toFixed(1) + "," + gY(legAt(tt).v).toFixed(1); }
+    h += '<path class="rd-curve" d="' + line + '"/>' +
+      '<line class="rd-axis" x1="' + RD.X0 + '" y1="' + RD.GY + '" x2="' + (RD.X1 + 8) + '" y2="' + RD.GY + '"/><line class="rd-axis" x1="' + RD.X0 + '" y1="88" x2="' + RD.X0 + '" y2="14"/>' +
+      '<text class="rd-ax" x="' + (RD.X1 + 9) + '" y="' + (RD.GY - 4) + '">t</text><text class="rd-ax" x="' + (RD.X0 - 18) + '" y="22">v</text>' +
+      '<line class="rd-cursor" id="rdCursor" x1="' + gX(t) + '" y1="14" x2="' + gX(t) + '" y2="88"/>' +
+      '<text class="rd-stat" id="rdStat" x="' + (RD.X1 + 6) + '" y="88" text-anchor="end">' + rdStat(t) + "</text>";
+    /* 눈길(수직선) */
+    h += '<path class="sk-snow" d="M0,' + (RD.Y - 2) + " L380," + (RD.Y - 2) + ' L380,184 Q380,196 366,196 L14,196 Q0,196 0,184Z"/>' +
+      '<line class="rd-road" x1="' + (RD.X0 - 16) + '" y1="' + RD.Y + '" x2="' + (RD.X1 + 18) + '" y2="' + RD.Y + '"/>';
+    for (i = 0; i <= 10; i++) h += '<line class="rd-tick" x1="' + rdX(i) + '" y1="' + (RD.Y - 3) + '" x2="' + rdX(i) + '" y2="' + (RD.Y + 3) + '"/><text class="rd-num" x="' + rdX(i) + '" y="' + (RD.Y + 14) + '">' + i + "</text>";
+    h += '<g class="sk-pole"><rect x="' + (rdX(0) - 2) + '" y="' + (RD.Y - 30) + '" width="4" height="30"/><circle cx="' + rdX(0) + '" cy="' + (RD.Y - 32) + '" r="3.2"/></g>';
+    LEGS.forEach(function (L, j) {
+      h += houseSvg(rdX(L[2]), j, j < filled, RD.Y) + '<text class="sk-name' + (j < filled ? " on" : "") + '" data-name="' + j + '" x="' + rdX(L[2]) + '" y="' + (RD.Y + 28) + '">' + CAMPS[list[j]].name + "</text>";
+    });
+    h += '<text class="sk-end" x="' + rdX(0) + '" y="' + (RD.Y + 28) + '">출발</text>';
+    h += rdSleighSvg(t);
+    return '<svg class="sk rd" viewBox="0 0 380 196" role="img" aria-label="2차시: 썰매가 수직선 눈길을 왔다 갔다 하며 선물을 배달한다. 위에는 속도 그래프가 함께 그려진다. 지금 ' + filled + " / " + N + '단계">' + h + "</svg>";
+  }
+  /* 축하 장면에서 단계 from → to 를 움직여 보인다 */
+  function roadPlay(svg, from, to, done) {
+    var g = svg.querySelector("#rdSleigh"), fill = svg.querySelector("#rdFill"), cur = svg.querySelector("#rdCursor"), stat = svg.querySelector("#rdStat");
+    function draw(t) {
+      var p = rdSleigh(t);
+      if (g) g.setAttribute("transform", "translate(" + p.x.toFixed(1) + "," + (RD.Y - 7) + ") scale(" + p.dir + ",1)");
+      if (fill) fill.innerHTML = rdFill(t);
+      if (cur) { cur.setAttribute("x1", gX(t)); cur.setAttribute("x2", gX(t)); }
+      if (stat) stat.textContent = rdStat(t);
+    }
+    if (calm) { draw(to); done(); return; }
+    var t0 = 0, DUR = 3600;
+    function f(now) {
+      if (!svg.isConnected) return;
+      if (!t0) t0 = now; var u = Math.min(1, (now - t0) / DUR);
+      draw(from + (to - from) * u);
+      if (u < 1) requestAnimationFrame(f); else done();
+    }
+    requestAnimationFrame(f);
   }
   function sleighTo(svg, ses, j) {
     var N = inSes(ses).length, x = skX(Math.min(j, N), N), g = svg && svg.querySelector("#skSleigh");
@@ -2190,6 +2291,14 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     d.querySelector("[data-act=celeClose]").addEventListener("click", function () { d.remove(); if (!start) go("map"); else maybeTour(); });
     setTimeout(function () {
       var svg = d.querySelector("svg.sk"); if (!svg) return;
+      if (ses === 2) {
+        if (to > from) roadPlay(svg, from, to, function () {
+          var nm = svg.querySelector('[data-name="' + (to - 1) + '"]'), hs = svg.querySelector('[data-house="' + (to - 1) + '"]');
+          if (hs) hs.classList.add("on", "pop"); if (nm) nm.classList.add("on");
+          if (!calm && d.isConnected) confetti(d.querySelector("canvas"), end ? 220 : 110);
+        });
+        return;
+      }
       sleighTo(svg, ses, to);
       if (to > from) {
         var seg = svg.querySelector('[data-seg="' + (to - 1) + '"]'), nm = svg.querySelector('[data-name="' + (to - 1) + '"]'), hs = svg.querySelector('[data-house="' + (to - 1) + '"]');

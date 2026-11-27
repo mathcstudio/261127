@@ -568,3 +568,18 @@ mjx-container[jax="SVG"][display="true"] { overflow: visible; }
 .pl-guide.strong { stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 5 3; }
 .pl-int text { font-family: Georgia, "Times New Roman", serif; font-size: 20px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .pl-int text.lim { font-size: 11px; }
+
+/* 2차시: 수직선 눈길과 속도 그래프 */
+.rd-panel { fill: rgba(255, 255, 255, .07); stroke: rgba(255, 255, 255, .18); }
+.rd-sep { stroke: rgba(255, 255, 255, .14); stroke-dasharray: 2 4; }
+.rd-axis { stroke: #DCE6F2; stroke-width: 1.2; }
+.rd-ax { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 12px; fill: #DCE6F2; }
+.rd-curve { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.rd-pos { fill: #2FA36B; fill-opacity: .85; }
+.rd-neg { fill: #E8505B; fill-opacity: .85; }
+.rd-cursor { stroke: #F2C14E; stroke-width: 1.4; }
+.rd-stat { font-family: var(--body); font-weight: 700; font-size: 10.5px; fill: #FFE7A0; }
+.rd-road { stroke: #6E8399; stroke-width: 2; }
+.rd-tick { stroke: #6E8399; stroke-width: 1.2; }
+.rd-num { font-family: Georgia, "Times New Roman", serif; font-size: 9.5px; fill: #6E8399; text-anchor: middle; }
+.sk.rd .sk-name { font-size: 9.5px; }
