@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>산타의 정적분 배달</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 레이아웃: 한 열짜리 학습 지도. 문제 화면은 넓은 태블릿(가로)에서 문제·풀이 / 입력 두 열로 나뉜다. */
+/* 테마: 눈 내리는 크리스마스 밤. 소나무 초록(accent)과 산타 빨강(flag), 밤하늘 남색(band). */
+:root {
+  --paper: #F5F9FD; --contour: #E3EDF6; --ink: #1F2D3A; --muted: #5F7287; --surface: #FFFFFF; --line: #D3E1ED;
+    --accent: #1D7A52; --on-accent: #FFFFFF; --flag: #D23A46; --good: #1B8A5A; --good-soft: #DDF4E8;
+    --bad: #D2334A; --bad-soft: #FDE4E7; --band: #13304F; --on-band: #FFFFFF; --rock1: #C9D6E2; --rock2: #93A6B8;
+    --dot: #DFEAF4; --puff: #D9E5F0; --press: #12583A; --press2: #A12631; --blue: #2F7CC0; --gold: #D99A00;
+  --display: "Jua", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "Gowun Dodum", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --hand: "Gaegu", "Noto Sans KR", cursive;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F1B2A; --contour: #18283B; --ink: #EEF4FA; --muted: #A2B5C8; --surface: #16263A; --line: #2B3F57;
+    --accent: #4CC38A; --on-accent: #0F1B2A; --flag: #FF6B74; --good: #4CC38A; --good-soft: #173A2C;
+    --bad: #FF7A88; --bad-soft: #3E1F28; --band: #0A1522; --on-band: #EEF4FA; --rock1: #2B3F57; --rock2: #18283B;
+    --dot: #1A2B40; --puff: #08111C; --press: #2E8F63; --press2: #B8424D; --blue: #6DB2EE; --gold: #F2C14E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0F1B2A; --contour: #18283B; --ink: #EEF4FA; --muted: #A2B5C8; --surface: #16263A; --line: #2B3F57;
+    --accent: #4CC38A; --on-accent: #0F1B2A; --flag: #FF6B74; --good: #4CC38A; --good-soft: #173A2C;
+    --bad: #FF7A88; --bad-soft: #3E1F28; --band: #0A1522; --on-band: #EEF4FA; --rock1: #2B3F57; --rock2: #18283B;
+    --dot: #1A2B40; --puff: #08111C; --press: #2E8F63; --press2: #B8424D; --blue: #6DB2EE; --gold: #F2C14E;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background-color: var(--paper);
+  background-image: repeating-radial-gradient(ellipse 120% 80% at 50% 0%, transparent 0 46px, var(--contour) 46px 48px);
+  color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.55;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
+}
+.wrap {
+  max-width: 780px; margin: 0 auto; padding-block: 16px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 16px;
+}
+.wrap.wide { max-width: 1180px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(30px, 7vw, 46px); }
+h1 span { color: var(--accent); }
+h2 { font-size: 24px; }
+.btn { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 18px; font-weight: 700; font-size: 17px; min-height: 50px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.small { font-size: 15px; padding: 6px 14px; min-height: 44px; font-weight: 500; }
+.btn:disabled { opacity: .55; cursor: default; }
+.card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+
+/* 상단 바 */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.bar .who { font-weight: 700; }
+.bar .total { font-family: var(--display); font-size: 22px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.bar .right { display: flex; align-items: center; gap: 10px; }
+.sync { font-size: 12px; color: var(--muted); }
+.sync.bad { color: var(--bad); font-weight: 700; }
+
+/* 등산로 */
+.trail { display: flex; flex-direction: column; }
+.camp { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding-bottom: 18px; }
+.camp::before { content: ""; position: absolute; left: 31px; top: 34px; bottom: -4px; border-left: 3px dashed var(--line); }
+.camp:last-child::before { display: none; }
+.camp.passed::before { border-left: 3px solid var(--accent); }
+.alt { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.peg { width: 34px; height: 34px; border-radius: 50%; background: var(--surface); border: 3px solid var(--line); display: grid; place-items: center; font-size: 15px; font-weight: 700; }
+.camp.open .peg { border-color: var(--flag); color: var(--flag); }
+.camp.passed .peg { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.alt small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; background: var(--paper); padding: 0 2px; }
+.camp-body { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.camp.open .camp-body { border-color: var(--flag); }
+.camp.locked .camp-body { opacity: .6; }
+.camp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.camp-head .nm { font-family: var(--display); font-size: 21px; }
+.camp-head .tp { font-weight: 700; color: var(--accent); margin-left: 8px; font-size: 16px; }
+.camp-head .st { font-size: 14px; font-weight: 700; color: var(--muted); }
+.camp.open .st { color: var(--flag); } .camp.passed .st { color: var(--good); }
+.tip { margin: 0; font-size: 15px; color: var(--muted); }
+.ex { font-size: 15px; background: var(--paper); border-radius: 10px; padding: 6px 12px; overflow-x: auto; }
+.ex b { font-size: 12px; letter-spacing: .08em; color: var(--muted); margin-right: 8px; }
+.tier { display: flex; flex-direction: column; gap: 6px; }
+.tier-head { font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.tier-head .ok { color: var(--good); }
+.routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.route { border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); padding: 8px 12px; text-align: left; display: flex; flex-direction: column; gap: 2px; min-height: 62px; }
+.route b { font-size: 16px; }
+.route span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.route.done { background: var(--good-soft); border-color: var(--good); }
+.route.done span { color: var(--good); font-weight: 700; }
+.route.going { border-color: var(--flag); }
+.route.essay b::after { content: " ✎"; }
+.banner { background: var(--accent); color: var(--on-accent); border-radius: 14px; padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.banner b { font-family: var(--display); font-weight: 400; font-size: 22px; }
+.banner .btn { border-color: transparent; color: var(--ink); }
+
+/* 문제 화면 */
+.prob { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 960px) { .prob { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.q { font-size: clamp(19px, 3.2vw, 27px); text-align: center; padding: 14px 4px; overflow-x: auto; line-height: 2; word-break: keep-all; }
+.q.text { text-align: left; font-size: clamp(17px, 2.4vw, 21px); }
+.meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 14px; font-weight: 700; color: var(--muted); }
+.meta .miss { color: var(--bad); }
+.log { display: flex; flex-direction: column; gap: 6px; border-top: 1.5px dashed var(--line); padding-top: 12px; }
+.log h3, .now h3 { font-size: 13px; letter-spacing: .08em; color: var(--muted); margin: 0; font-weight: 700; }
+.logline { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 6px; align-items: center; background: var(--good-soft); border-radius: 8px; padding: 6px 10px; overflow-x: auto; font-size: 16px; }
+.logline i { font-style: normal; font-weight: 700; color: var(--good); }
+.logline.new { animation: pop .45s ease-out; }
+.essay-log { white-space: pre-wrap; word-break: break-word; }
+.now { display: flex; flex-direction: column; gap: 12px; }
+.now-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tries { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.tries i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.tries i.used { background: transparent; border: 2px solid var(--line); }
+.prompt { margin: 0; font-weight: 700; font-size: 17px; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.opt { border: 2px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; min-height: 68px; font-size: 17px; overflow-x: auto; text-align: center; }
+.opt.t { text-align: left; font-size: 16px; }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); opacity: .7; }
+.fields { display: flex; flex-wrap: wrap; gap: 10px; }
+.field { flex: 1 1 200px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); padding: 8px 12px; min-height: 60px; text-align: left; }
+.field .val { font-size: 22px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+.field.active { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.field.ok { border-color: var(--good); background: var(--good-soft); }
+.field.no { border-color: var(--bad); background: var(--bad-soft); }
+.pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 440px; width: 100%; margin: 0 auto; }
+.key { border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 23px; font-weight: 700; min-height: 58px; }
+.key:active { background: var(--paper); }
+.key.go { grid-column: span 3; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-size: 18px; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
+.fb { margin: 0; font-weight: 700; min-height: 1.5em; }
+.fb.no { color: var(--bad); } .fb.ok { color: var(--good); }
+.wait { margin: 0; font-size: 15px; font-weight: 700; color: var(--flag); font-variant-numeric: tabular-nums; }
+.wait:empty { display: none; }
+.opt:disabled, .key:disabled { opacity: .55; cursor: default; }
+.hintbox { border-left: 4px solid var(--flag); background: var(--paper); border-radius: 0 10px 10px 0; padding: 10px 14px; font-size: 15px; overflow-x: auto; }
+.hintbox b { display: block; font-size: 13px; letter-spacing: .08em; color: var(--flag); }
+.hintbox p { margin: 2px 0 0; }
+.hintbox p + p { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.done-box { background: var(--good-soft); border: 1.5px solid var(--good); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; animation: pop .5s ease-out; }
+.done-box p { margin: 0; }
+.done-box .route { background: var(--surface); }
+.route:disabled { opacity: .5; cursor: default; }
+.done-box > b { font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--good); }
+.fail-box { background: var(--bad-soft); border: 1.5px solid var(--bad); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.fail-box > b { font-family: var(--display); font-weight: 400; font-size: 21px; color: var(--bad); }
+.fail-box p { margin: 0; }
+.fail-box .row { display: flex; gap: 10px; flex-wrap: wrap; }
+.essay-f { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.essay-f textarea { width: 100%; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 14px; min-height: 64px; resize: vertical; line-height: 1.6; font-size: 17px; font-weight: 400; color: var(--ink); }
+.essay-f textarea:focus { border-color: var(--accent); outline: none; }
+.symbols { display: flex; flex-wrap: wrap; gap: 6px; }
+.symbols button { border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 48px; min-height: 46px; font-size: 18px; font-weight: 700; }
+.shake { animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes pop { 0% { transform: scale(.94); opacity: 0; } 60% { transform: scale(1.03); opacity: 1; } 100% { transform: scale(1); } }
+
+/* 등반 기록 */
+.sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.sum div { background: var(--paper); border-radius: 10px; padding: 10px 12px; }
+.sum small { display: block; font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .06em; }
+.sum b { font-family: var(--display); font-weight: 400; font-size: 24px; font-variant-numeric: tabular-nums; }
+.rec { display: flex; flex-direction: column; gap: 8px; border-top: 1.5px solid var(--line); padding-top: 14px; }
+.rec-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-weight: 700; }
+.rec-head span { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rec .q { font-size: 17px; padding: 4px; text-align: left; line-height: 1.9; }
+.empty { color: var(--muted); margin: 0; }
+
+/* 축하 장면 */
+.cele { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: hidden; background-color: var(--surface);
+  background-image: linear-gradient(var(--contour) 1px, transparent 1px), linear-gradient(90deg, var(--contour) 1px, transparent 1px); background-size: 28px 28px;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); animation: fadein .35s ease-out; }
+.cele canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cele-in { position: relative; width: min(560px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.cele svg { width: 100%; height: auto; max-height: 46vh; display: block; }
+.cele .kicker { font-size: 14px; font-weight: 700; letter-spacing: .14em; color: var(--accent); margin: 0; }
+.cele h2 { font-size: clamp(34px, 8vw, 56px); animation: rise .6s .9s both cubic-bezier(.2, .9, .3, 1.3); }
+.cele .altnum { font-family: var(--display); font-size: clamp(26px, 6vw, 40px); color: var(--flag); font-variant-numeric: tabular-nums; margin: 0; line-height: 1.1; }
+.cele .sub { margin: 0; color: var(--muted); font-size: 16px; animation: rise .5s 1.3s both; }
+.cele .btn { margin-top: 6px; min-width: 200px; animation: rise .5s 1.6s both; }
+@keyframes rise { from { transform: translateY(18px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cele, .cele h2, .cele .sub, .cele .btn, .done-box, .logline.new, .shake { animation: none; }
+}
+
+/* 개념 정리 팝업 */
+.note { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(8, 20, 24, .66); overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); animation: fadein .25s ease-out; }
+.note-in { width: min(620px, 100%); background: var(--surface); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 12px; border-top: 8px solid var(--flag); animation: pop .4s ease-out; }
+.note-in .kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .1em; color: var(--flag); }
+.note-in .say { margin: 0; font-size: 18px; font-weight: 700; word-break: keep-all; }
+.formula { background: var(--paper); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; overflow-x: auto; font-size: 18px; line-height: 2; }
+.memo { margin: 0; background: var(--paper); border-left: 4px solid var(--flag); border-radius: 0 10px 10px 0; padding: 10px 14px; font-size: 16px; }
+.note-in .chk { display: flex; align-items: center; gap: 10px; font-weight: 700; min-height: 48px; }
+.note-in .chk input { width: 24px; height: 24px; accent-color: var(--accent); }
+/* 마지막 관문 */
+.gate { display: flex; flex-direction: column; gap: 14px; }
+.gate-item { display: flex; flex-direction: column; gap: 10px; }
+.gate-item.ok { border-color: var(--good); background: var(--good-soft); }
+.gate-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; }
+.gate-head .ok { color: var(--good); }
+.blanks { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.blanks label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.blanks input { width: 96px; min-height: 50px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); padding: 6px 12px; font-size: 20px; text-align: center; }
+.blanks input:focus { border-color: var(--accent); outline: none; }
+.blanks input.no { border-color: var(--bad); background: var(--bad-soft); }
+/* 관리자 */
+.admin { display: flex; flex-direction: column; gap: 14px; }
+.admin .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.admin input[type=password] { flex: 1 1 200px; min-width: 0; min-height: 50px; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--surface); font-size: 17px; }
+.admin .note-line { margin: 0; color: var(--muted); font-size: 14px; }
+.admin .err { margin: 0; color: var(--bad); font-weight: 700; min-height: 1.5em; }
+.tbl-wrap { overflow-x: auto; border: 1.5px solid var(--line); border-radius: 12px; }
+table.rate { border-collapse: collapse; width: 100%; min-width: 720px; font-variant-numeric: tabular-nums; }
+table.rate th, table.rate td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--line); font-size: 15px; }
+table.rate thead th { font-size: 13px; color: var(--muted); background: var(--paper); line-height: 1.3; }
+table.rate thead th small { display: block; font-weight: 400; }
+table.rate tbody th { text-align: left; white-space: nowrap; }
+table.rate tbody th button { border: 0; background: none; font-weight: 700; padding: 6px 0; min-height: 40px; text-decoration: underline; text-underline-offset: 3px; }
+table.rate td b { display: block; font-size: 17px; }
+table.rate td small { color: var(--muted); font-size: 12px; }
+table.rate tr.tot th, table.rate tr.tot td { border-top: 2px solid var(--ink); border-bottom: 0; font-weight: 700; }
+table.rate tr.sel th { box-shadow: inset 4px 0 0 var(--flag); }
+table.list { border-collapse: collapse; width: 100%; min-width: 520px; font-variant-numeric: tabular-nums; }
+table.list th, table.list td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); font-size: 15px; }
+table.list th { font-size: 13px; color: var(--muted); background: var(--paper); }
+@media (prefers-reduced-motion: reduce) { .note, .note-in { animation: none; } }
+
+/* 서술길 쓰는 법 */
+table.how { border-collapse: collapse; width: 100%; }
+table.how th, table.how td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; font-size: 16px; }
+table.how th { font-size: 14px; color: var(--muted); white-space: nowrap; }
+kbd { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+/* 관리자: 서술 답안 */
+table.list tr.sel td { background: var(--paper); }
+.essays { display: flex; flex-direction: column; gap: 12px; }
+.essay-card { border: 1.5px solid var(--line); border-left: 6px solid var(--bad); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.essay-card.ok { border-left-color: var(--good); }
+.essay-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
+.essay-head b { color: var(--ink); font-size: 16px; }
+.badge { font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 999px; background: var(--bad-soft); color: var(--bad); }
+.badge.ok { background: var(--good-soft); color: var(--good); }
+.essay-card .q { font-size: 17px; padding: 0; text-align: left; line-height: 1.8; }
+.essay-card .essay-log { background: var(--paper); border-radius: 10px; padding: 10px 12px; font-size: 16px; }
+
+/* 첫 화면: 곡선을 오르는 산 */
+.wrap.intro-view { padding-block: 0; max-width: 820px; gap: 0; }
+.hero { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  background-color: var(--surface); background-image: linear-gradient(var(--contour) 1px, transparent 1px), linear-gradient(90deg, var(--contour) 1px, transparent 1px); background-size: 28px 28px; }
+.hero-top { padding: clamp(20px, 5vh, 44px) clamp(20px, 5vw, 44px) 0; }
+.hero-top .kick { margin: 0; font-family: var(--hand); font-size: clamp(22px, 4.2vw, 32px); color: var(--flag); line-height: 1; }
+.hero-top h1 { font-size: clamp(48px, 12vw, 96px); line-height: 1; margin-top: 6px; }
+.hero-art { flex: 1 1 auto; display: flex; align-items: flex-end; min-height: 0; padding-inline: clamp(0px, 2vw, 20px); }
+.hero-art svg { width: 100%; height: auto; max-height: 56vh; display: block; overflow: visible; }
+.hero-form { background: var(--band); color: var(--on-band); padding: 20px clamp(20px, 5vw, 44px) max(16px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.hero-form .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.who-f { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; flex: 0 1 150px; min-width: 110px; }
+.who-f.grow { flex: 1 1 180px; }
+.hero-form input { width: 100%; min-width: 0; border: 0; border-radius: 12px; padding: 10px 14px; background: #FFFFFF; color: #12262B; font-size: 18px; font-weight: 400; min-height: 54px; }
+.hero-form input::placeholder { color: #8A9BA0; }
+.hero-form input:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
+.btn.start { background: var(--flag); border-color: var(--flag); color: #FFFFFF; min-height: 54px; font-size: 19px; padding-inline: 26px; flex: 0 0 auto; }
+.hero-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+.hero-foot .err { margin: 0; color: #FFB4A0; font-weight: 700; }
+.link { background: none; border: 0; color: var(--on-band); opacity: .7; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; min-height: 44px; padding: 0 4px; }
+/* 산 그림 */
+.tiers { display: flex; flex-direction: column; gap: 10px; }
+/* 밝게 비추는 안내 */
+.tour { position: fixed; inset: 0; z-index: 55; }
+.tour-ring { position: fixed; border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(8, 20, 24, .76); outline: 3px solid #F2B705; outline-offset: 3px; pointer-events: none; transition: left .4s, top .4s, width .4s, height .4s; }
+.tour-box { position: fixed; background: var(--surface); color: var(--ink); border-radius: 14px; border-top: 6px solid var(--flag); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; transition: top .4s, left .4s; }
+.tour-box .n { font-family: var(--display); font-weight: 400; color: var(--flag); font-size: 15px; }
+.tour-box p { margin: 0; font-size: 17px; line-height: 1.55; word-break: keep-all; }
+.tour-box .btns { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tour-box button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; min-height: 46px; padding: 0 18px; }
+.tour-box .next { background: var(--accent); color: var(--on-accent); }
+.tour-box .prev, .tour-box .skip { background: transparent; color: var(--muted); padding-inline: 8px; }
+
+/* 산사태 장면 */
+.cele.slide .kicker { color: var(--bad); }
+.cele.slide h2 { color: var(--bad); animation-delay: .2s; }
+.cele.slide .sub { animation-delay: 2.1s; max-width: 30em; }
+.cele.slide .btn { animation-delay: 2.5s; }
+.rock { fill: var(--rock2); stroke: var(--ink); stroke-width: 1; opacity: 0; }
+.rock.dust { fill: var(--rock1); stroke: none; }
+.quake { animation: quake .16s linear infinite; }
+@keyframes quake { 0% { transform: translate(0, 0); } 25% { transform: translate(-3px, 2px); } 50% { transform: translate(3px, -1px); } 75% { transform: translate(-2px, -2px); } 100% { transform: translate(0, 0); } }
+
+/* 생각하게 하는 장치: 눌러야 보이는 예시·힌트, 빈칸이 있는 식 */
+.peek { border-style: dashed; color: var(--muted); }
+.fields.few .field { flex: 1 1 130px; }
+.hintbox .hl { display: inline; color: var(--flag); margin-right: 8px; letter-spacing: .08em; font-size: 13px; }
+.now .formula { font-size: clamp(18px, 2.6vw, 24px); text-align: center; }
+
+/* 관리자: 학생 삭제 */
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+.btn.danger.solid { background: var(--bad); color: #FFFFFF; }
+.btn.danger:disabled { border-color: var(--line); color: var(--muted); background: transparent; }
+.note-in.danger { border-top-color: var(--bad); }
+.note-in.danger .kicker { color: var(--bad); }
+.note-in .row { display: flex; gap: 10px; flex-wrap: wrap; }
+.pickbox { width: 24px; height: 24px; accent-color: var(--accent); }
+.admin .okmsg { color: var(--good); font-weight: 700; }
+
+/* 서술길: 기회를 다 쓴 뒤의 선택과 선생님 확인 요청 */
+.essay-log.mine { background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 16px; }
+.pick2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.pick2 .btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; min-height: 84px; padding: 12px 14px; }
+.pick2 .btn small { font-weight: 400; font-size: 14px; line-height: 1.4; }
+.fail-box.wait-box { background: var(--paper); border-color: var(--accent); }
+.fail-box.wait-box > b { color: var(--accent); }
+.reviews { display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--flag); border-radius: 14px; padding: 14px; }
+.reviews h2 { color: var(--flag); }
+.essay-card.rv { border-left-color: var(--flag); }
+.essay-card .row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 관리자: 문항별 오답률 */
+.admin h2 small { font-family: var(--body); font-size: 15px; font-weight: 700; color: var(--accent); margin-left: 8px; }
+table.items { min-width: 860px; }
+table.items th { white-space: nowrap; font-size: 14px; color: var(--ink); background: transparent; }
+table.items thead th { color: var(--muted); background: var(--paper); font-size: 13px; }
+table.items .qcell { font-size: 14px; max-width: 300px; overflow-x: auto; }
+.meter { display: inline-block; vertical-align: middle; width: 70px; height: 10px; border-radius: 5px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; margin-right: 8px; }
+.meter i { display: block; height: 100%; background: var(--bad); }
+table.items .hot { color: var(--bad); font-weight: 700; }
+table.items .pick { display: inline-block; vertical-align: middle; }
+
+/* 산 그림: 정상 너머 보너스 봉우리 */
+@keyframes starpop { 0% { transform: scale(.4) rotate(-40deg); } 60% { transform: scale(1.7) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+
+/* ===================== 추가 모양 ===================== */
+.hero-top h1.long { font-size: clamp(34px, 7.4vw, 64px); line-height: 1.08; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.learn-btn.primary { min-height: 56px; font-size: 18px; padding-inline: 24px; }
+.camp::before { top: 34px; }
+
+
+/* 문제 그림 */
+.fig { display: flex; justify-content: center; padding: 4px 0 8px; }
+.fig svg { width: 100%; max-width: 460px; height: auto; display: block; }
+.q.text small { font-size: .78em; color: var(--muted); }
+
+/* 속도-시간 그래프 */
+
+/* 수직선 */
+
+/* 개념 설명 */
+.learn { display: flex; flex-direction: column; gap: 14px; }
+.learn-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.learn-head .kicker { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .08em; color: var(--flag); }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); }
+.dots i.seen { background: var(--line); }
+.dots i.on { background: var(--accent); border-color: var(--accent); }
+.learn-body { font-size: 18px; line-height: 1.75; word-break: keep-all; overflow-x: auto; }
+.learn-body p { margin: 0 0 10px; }
+.learn-body .aside { font-size: 15px; color: var(--muted); background: var(--paper); border-radius: 10px; padding: 8px 12px; }
+.learn-body .big { text-align: center; font-size: 1.15em; margin: 6px 0 12px; overflow-x: auto; }
+.learn-nav { display: flex; justify-content: space-between; gap: 10px; }
+.learn-nav .btn { min-width: 120px; }
+table.cmp { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin-bottom: 6px; }
+table.cmp th { text-align: left; vertical-align: top; padding: 10px 12px; background: var(--paper); border-radius: 10px 0 0 10px; width: 9em; font-size: 16px; }
+table.cmp td { padding: 10px 12px; background: var(--paper); border-radius: 0 10px 10px 0; font-size: 16px; line-height: 1.7; }
+.flow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 6px 0 12px; }
+.flow span { border: 2px solid var(--accent); border-radius: 12px; padding: 6px 14px; font-weight: 700; background: var(--surface); }
+.flow b { color: var(--accent); }
+.flow.back span { border-color: var(--flag); } .flow.back b { color: var(--flag); }
+ol.how3 { margin: 0 0 12px; padding-left: 1.4em; } ol.how3 li { margin-bottom: 6px; }
+
+
+/* 관리자: 오개념 */
+.tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--bad-soft); color: var(--bad); margin: 1px 0; }
+
+/* 소문제(①②③) 화면: 소문제마다 색이 바뀌고, 넘어갈 때 새 카드가 들어온다 */
+.now { border-top: 6px solid var(--sc, var(--accent)); }
+.stepper { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; }
+.stepper li { flex: 1 1 0; display: flex; align-items: center; min-width: 0; }
+.stepper li:last-child { flex: 0 0 auto; }
+.stepper li::after { content: ""; flex: 1 1 auto; height: 3px; margin: 0 6px; border-radius: 2px; background: var(--line); }
+.stepper li.done::after { background: var(--good); }
+.stepper li:last-child::after { display: none; }
+.stepper span { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 17px; border: 2px solid var(--line); color: var(--muted); background: var(--surface); transition: transform .3s; }
+.stepper .done span { background: var(--good); border-color: var(--good); color: #FFFFFF; }
+.stepper .cur span { width: 44px; height: 44px; font-size: 22px; background: var(--sc); border-color: var(--sc); color: #FFFFFF; box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc) 22%, transparent); }
+.passbar { background: var(--good-soft); border: 1.5px solid var(--good); color: var(--good); border-radius: 12px; padding: 10px 14px; font-size: 17px; }
+.passbar b { font-weight: 700; }
+.subq { display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sc); border-radius: 14px; padding: 14px; background: color-mix(in srgb, var(--sc) 6%, var(--surface)); }
+.subq-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.subq-n { font-family: var(--display); font-size: 34px; line-height: 1; color: var(--sc); }
+.subq-of { font-weight: 700; color: var(--sc); font-size: 15px; letter-spacing: .04em; }
+.subq-head .tries { margin-left: auto; }
+.subq .prompt { font-size: 20px; line-height: 1.55; word-break: keep-all; }
+.subq.enter { animation: subqIn .55s cubic-bezier(.2, .8, .3, 1.1); }
+@keyframes subqIn { 0% { transform: translateX(46px); opacity: 0; box-shadow: 0 0 0 0 var(--sc); } 60% { opacity: 1; box-shadow: 0 0 0 8px color-mix(in srgb, var(--sc) 25%, transparent); } 100% { transform: none; box-shadow: 0 0 0 0 transparent; } }
+.logline { border-left: 5px solid var(--sc, var(--good)); }
+.logline i { color: var(--sc, var(--good)); font-size: 18px; }
+.logline .cap { display: block; font-size: 13px; color: var(--muted); font-weight: 700; line-height: 1.4; margin-bottom: 2px; }
+@media (prefers-reduced-motion: reduce) { .subq.enter { animation: none; } }
+
+/* 관리자: 학생 답안 */
+.ans { display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--accent); border-radius: 14px; padding: 14px; scroll-margin-top: 12px; }
+.ans-card { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--surface); }
+.ans-card summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 40px; }
+.ans-card summary small { color: var(--muted); font-size: 13px; }
+.ans-card .q { font-size: 16px; line-height: 1.8; padding: 6px 0; }
+.ans-q { margin-top: 8px; font-weight: 700; font-size: 14px; color: var(--sc); display: flex; gap: 6px; }
+.ans-q i { font-style: normal; }
+.ans-a { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; align-items: center; padding: 4px 10px; border-radius: 8px; margin-top: 3px; font-size: 15px; overflow-x: auto; }
+.ans-a.ok { background: var(--good-soft); } .ans-a.ok b { color: var(--good); }
+.ans-a.no { background: var(--bad-soft); } .ans-a.no b { color: var(--bad); }
+.ans-a .bad { color: var(--bad); text-decoration: underline wavy; text-underline-offset: 4px; }
+.ans-reset { margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--flag); border-top: 1.5px dashed var(--flag); padding-top: 6px; }
+
+/* 개념 설명: 예측하고 보기 */
+.predict { border: 2px dashed var(--flag); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; background: color-mix(in srgb, var(--flag) 5%, var(--surface)); }
+.predict .pq { margin: 0; font-weight: 700; font-size: 17px; word-break: keep-all; }
+.popts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.popt { border: 2px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px; min-height: 52px; font-size: 16px; text-align: left; }
+
+/* ===================== 모양: 동글동글한 모서리, 아래로 깔린 그림자 ===================== */
+body { background-color: var(--paper); background-image: radial-gradient(var(--dot) 1.6px, transparent 1.8px); background-size: 22px 22px; }
+.card, .camp-body, .note-in, .tour-box, .mw, .subq, .predict, .ans, .done-box, .fail-box, .ans-card, .gate-item { border-radius: 24px; }
+.card, .camp-body { border-width: 2px; box-shadow: 0 6px 0 var(--puff); }
+.btn { border-radius: 999px; border-width: 2px; box-shadow: 0 4px 0 var(--puff); }
+.btn.primary { box-shadow: 0 4px 0 var(--press); }
+.btn:active:not(:disabled), .key:active, .key.go:active { transform: translateY(3px); box-shadow: none; }
+.route, .opt, .popt, .field, .key, .mw-st, .blanks input { border-radius: 18px; }
+.key.go { box-shadow: 0 4px 0 var(--press); }
+.route.done { background: var(--good-soft); }
+.peg { width: 38px; height: 38px; font-family: var(--display); font-size: 18px; }
+.camp.open .peg { background: color-mix(in srgb, var(--flag) 14%, var(--surface)); }
+.camp.passed .peg { background: var(--good); border-color: var(--good); color: #FFFFFF; }
+.camp::before, .camp.passed::before { border-left-style: dotted; border-left-width: 4px; }
+.camp.passed::before { border-left-color: var(--good); }
+.hero { background-color: var(--surface); background-image: radial-gradient(var(--dot) 2px, transparent 2.2px); background-size: 26px 26px; }
+.hero-top .kick { color: var(--flag); }
+.hero-top h1 span { color: var(--accent); }
+.hero-top h1::after { content: " ❄"; color: var(--blue); font-size: .55em; vertical-align: super; }
+.hero-form { border-radius: 30px 30px 0 0; }
+.hero-form input { border-radius: 999px; }
+.btn.start { background: var(--flag); border-color: var(--flag); box-shadow: 0 4px 0 var(--press2); border-radius: 999px; }
+.stepper .cur span { box-shadow: 0 0 0 5px color-mix(in srgb, var(--sc) 25%, transparent); }
+.passbar { border-radius: 999px; text-align: center; }
+.passbar::before { content: "✨ "; }
+.done-box > b::before { content: "🎀 "; }
+.banner { border-radius: 24px; }
+.cele { background-color: var(--paper); background-image: radial-gradient(var(--dot) 2px, transparent 2.2px); background-size: 26px 26px; }
+
+/* ===================== 수식과 입력 칸이 칸에 끼지 않게 =====================
+   1) 수식 조각(.mpc)은 통째로 다음 줄로 넘어간다
+   2) 그래도 칸보다 넓은 수식은 잘리지 않고 칸에 맞게 줄어든다
+   3) 입력 칸은 이름표와 입력한 값이 좁으면 두 줄로 나뉜다 */
+.mpc { display: inline-block; max-width: 100%; margin-right: .3em; vertical-align: middle; }
+mjx-container[jax="SVG"] { max-width: 100%; }
+mjx-container[jax="SVG"] > svg { max-width: 100%; height: auto; }
+mjx-container[jax="SVG"][display="true"] { overflow: visible; }
+.opt, .popt, .logline > div, .ans-a > div, .formula, .hintbox, .learn-body .big, .q { min-width: 0; }
+.field { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; }
+.field > span:first-child { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.field .val { flex: 1 0 auto; margin-left: auto; text-align: right; }
+.fields.few .field { flex: 1 1 150px; }
+.ans-q span { min-width: 0; }
+.mgrp { display: inline; margin-right: 1.1em; }
+.mgrp:last-child { margin-right: 0; }
+
+
+/* 수식 칸에는 스크롤바를 만들지 않는다. 긴 수식은 MX()가 줄바꿈하고, 그래도 넓으면 svg가 칸에 맞게 줄어든다.
+   (overflow-x: auto 를 두면 소수점 픽셀 반올림만으로도 PC·크롬북에서 수식 옆에 스크롤바가 생길 수 있다) */
+.ex, .q, .logline, .opt, .hintbox, .formula, .learn-body, .learn-body .big, .ans-a, .rec .q, .now .formula, table.items .qcell { overflow: visible; }
+
+/* 관리자 표: 막대·퍼센트·개수를 한 덩어리로(중간에서 줄이 바뀌지 않게) */
+.pctx { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pctx .meter { margin-right: 2px; flex: 0 0 auto; }
+.pctx small { color: var(--muted); font-size: 12px; }
+.ft { display: inline-block; white-space: nowrap; margin-right: 8px; }
+.ft:last-child { margin-right: 0; }
+
+
+/* ===================== 차시 고르기 ===================== */
+.ses-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 6px; }
+.btn.ses-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 18px; min-height: 64px; }
+.btn.ses-btn b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.1; }
+.btn.ses-btn span { font-size: 15px; font-weight: 500; opacity: .95; }
+.btn.ses-btn small { font-size: 13px; opacity: .85; }
+.btn.ses-btn + .btn.ses-btn { background: var(--accent); border-color: var(--accent); box-shadow: 0 4px 0 var(--press); color: var(--on-accent); }
+.ses-chip { margin-left: 8px; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--flag) 14%, var(--surface)); color: var(--flag); }
+.ses-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ses-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 0; text-align: left; background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 8px 14px; min-height: 64px; min-width: 0; }
+.ses-tab b { font-family: var(--display); font-weight: 400; font-size: 19px; }
+.ses-tab span { font-size: 13px; color: var(--muted); line-height: 1.3; }
+.ses-tab small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.ses-tab.on { border-color: var(--flag); background: color-mix(in srgb, var(--flag) 9%, var(--surface)); }
+.ses-tab.on b { color: var(--flag); }
+.map-art svg { width: 100%; height: auto; display: block; max-height: 260px; }
+.cond { margin-top: 8px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); line-height: 1.9; }
+
+/* ===================== 산타 썰매 그림 (밤하늘이라 색을 고정한다) ===================== */
+.sk-sky, .sk-sky2 { fill: #1B3354; }
+.sk-star { fill: #FFF3C4; }
+.sk-moon { fill: #FFE7A0; }
+.sk-snow { fill: #F2F7FC; }
+.sk-path { fill: none; stroke: #FFFFFF; stroke-width: 1.6; stroke-dasharray: 3 5; opacity: .55; }
+.sk-seg { fill: rgba(255, 255, 255, .06); stroke: none; transition: fill 1s ease; }
+.sk-seg.on { fill: var(--c); fill-opacity: .78; }
+.sk-pole rect { fill: #FFFFFF; stroke: #D23A46; stroke-width: 1.2; stroke-dasharray: 3 3; } .sk-pole circle { fill: #F2C14E; }
+.sk-wall { fill: #F1E2C6; stroke: #7A5A44; stroke-width: 1; }
+.sk-roof { fill: #B3343C; stroke: #7A2128; stroke-width: 1; }
+.sk-chim { fill: #8A4B3A; }
+.sk-win { fill: #32465E; transition: fill .6s ease; }
+.sk-house.on .sk-win { fill: #FFD45C; }
+.sk-gift { opacity: 0; transform-box: fill-box; transform-origin: center bottom; transition: opacity .3s ease; }
+.sk-gift rect { fill: #2FA36B; } .sk-gift path { stroke: #F2C14E; stroke-width: 1.6; fill: none; }
+.sk-house.on .sk-gift { opacity: 1; }
+.sk-house.pop .sk-gift { animation: giftpop .7s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes giftpop { 0% { transform: translateY(-26px) scale(.5); } 70% { transform: translateY(2px) scale(1.15); } 100% { transform: none; } }
+.sk-name { font-family: var(--body); font-weight: 700; font-size: 10.5px; fill: #7D8FA3; text-anchor: middle; }
+.sk-name.on { fill: #C0392B; }
+.sk-end { font-family: var(--body); font-weight: 700; font-size: 10.5px; fill: #7D8FA3; text-anchor: middle; }
+.sk-sleigh { transition: transform 1.4s cubic-bezier(.45, .05, .3, 1); }
+.sk-bob { animation: bob 1.8s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+.sk-body { fill: #D23A46; stroke: #7A2128; stroke-width: 1; }
+.sk-runner { fill: none; stroke: #F2C14E; stroke-width: 2; stroke-linecap: round; }
+.sk-strut { stroke: #F2C14E; stroke-width: 1.4; }
+.sk-sack { fill: #8C6A43; }
+.sk-coat { fill: #D23A46; }
+.sk-face { fill: #F6D2B8; }
+.sk-beard, .sk-pom { fill: #FFFFFF; }
+.sk-hat { fill: #D23A46; }
+.sk-deer { fill: #A0673C; }
+.sk-leg, .sk-neck { stroke: #A0673C; stroke-width: 2; stroke-linecap: round; fill: none; }
+.sk-antler { stroke: #E8C9A0; stroke-width: 1.4; stroke-linecap: round; fill: none; }
+.sk-nose { fill: #FF3B3B; }
+.sk-eye { fill: #1F2D3A; }
+.sk-rein { fill: none; stroke: #F2C14E; stroke-width: 1; }
+@media (prefers-reduced-motion: reduce) { .sk-sleigh, .sk-seg, .sk-win, .sk-gift { transition: none; } .sk-bob, .sk-house.pop .sk-gift { animation: none; } }
+
+/* ===================== 함수 그래프 그림 ===================== */
+.plot { width: 100%; max-width: 440px; height: auto; display: block; margin: 0 auto; }
+.pl-axis { stroke: var(--ink); stroke-width: 1.4; }
+.pl-arr { fill: var(--ink); }
+.pl-tick { stroke: var(--ink); stroke-width: 1.2; }
+.pl-ax { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 14px; fill: var(--ink); }
+.pl-num { font-family: Georgia, "Times New Roman", serif; font-size: 12px; fill: var(--ink); }
+.pl-guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.pl-pt { fill: var(--ink); }
+.pl-curve { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.pl-curve.c0 { stroke: var(--accent); } .pl-curve.c1 { stroke: var(--flag); } .pl-curve.c2 { stroke: var(--blue); } .pl-curve.c3 { stroke: var(--gold); }
+.pl-fill { stroke: none; }
+.pl-fill.f0 { fill: color-mix(in srgb, var(--accent) 30%, transparent); } .pl-fill.f1 { fill: color-mix(in srgb, var(--flag) 28%, transparent); }
+.pl-fill.f2 { fill: color-mix(in srgb, var(--blue) 26%, transparent); } .pl-fill.f3 { fill: color-mix(in srgb, var(--gold) 34%, transparent); }
+.pl-lab { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 13px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.pl-lab.c0 { fill: var(--accent); } .pl-lab.c1 { fill: var(--flag); } .pl-lab.c2 { fill: var(--blue); } .pl-lab.c3 { fill: var(--gold); }
+.pl-area { font-family: var(--display); font-size: 16px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "global" }, startup: { typeset: false,
+  ready: function () { MathJax.startup.defaultReady(); MathJax.startup.promise.then(function () { window.__mjReady = true; window.__typeset && window.__typeset(); }); } } };
+</script>
+<script>
+/* 함수 그래프 그림(SVG). 문제 그림과 개념 설명 그림에 함께 쓴다.
+   PLOT(spec) → svg 문자열
+   spec = {
+     x: [왼쪽, 오른쪽], y: [아래, 위], w, h(화면 비율, 기본 320×240),
+     fills: [{ top, bot, a, b, c: 색 번호 0~3, lab, at: [x, y] }]   top/bot = 함수 | 수 | 점 목록 [[x, y]…]
+     fns:   [{ f, a, b, c: 색 번호, lab, at: [x, y], anchor }]        f = 함수 | 점 목록(꺾은선)
+     guides: [[x1, y1, x2, y2]…]  점선
+     xt: [[x, "글"]…], yt: [[y, "글"]…]  눈금 이름(축 위)
+     pts: [[x, y, "글", dx, dy]…]  점과 이름
+     xl, yl: 축 이름(기본 x, y), aria: 그림 설명
+   } */
+(function () {
+  var uid = 0;
+  function toFn(v) {
+    if (typeof v === "function") return v;
+    if (typeof v === "number") return function () { return v; };
+    if (v && v.length) return function (x) {          /* 꺾은선: 점 사이를 곧게 잇는다 */
+      if (x <= v[0][0]) return v[0][1];
+      for (var i = 1; i < v.length; i++) if (x <= v[i][0]) { var p = v[i - 1], q = v[i]; return p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); }
+      return v[v.length - 1][1];
+    };
+    return function () { return 0; };
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  window.PLOT = function (s) {
+    var W = s.w || 320, H = s.h || 240, L = 14, R = 16, T = 14, B = 14, id = "pc" + (++uid);
+    var x0 = s.x[0], x1 = s.x[1], y0 = s.y[0], y1 = s.y[1];
+    var X = function (x) { return L + (W - L - R) * (x - x0) / (x1 - x0); };
+    var Y = function (y) { return T + (H - T - B) * (y1 - y) / (y1 - y0); };
+    var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+    var h = "", ax = Math.max(x0, Math.min(x1, 0)), ay = Math.max(y0, Math.min(y1, 0));
+    h += '<defs><clipPath id="' + id + '"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath>' +
+      '<marker id="' + id + 'a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" class="pl-arr"/></marker></defs>';
+    /* 색칠한 넓이 */
+    (s.fills || []).forEach(function (g) {
+      var top = toFn(g.top), bot = toFn(g.bot == null ? 0 : g.bot), n = 120, d = "", i, x;
+      for (i = 0; i <= n; i++) { x = g.a + (g.b - g.a) * i / n; d += (i ? " L" : "M") + f1(X(x)) + "," + f1(Y(top(x))); }
+      for (i = n; i >= 0; i--) { x = g.a + (g.b - g.a) * i / n; d += " L" + f1(X(x)) + "," + f1(Y(bot(x))); }
+      h += '<path class="pl-fill f' + (g.c || 0) + '" d="' + d + 'Z" clip-path="url(#' + id + ')"/>';
+    });
+    /* 축 */
+    h += '<line class="pl-axis" x1="' + L + '" y1="' + f1(Y(ay)) + '" x2="' + (W - 4) + '" y2="' + f1(Y(ay)) + '" marker-end="url(#' + id + 'a)"/>' +
+      '<line class="pl-axis" x1="' + f1(X(ax)) + '" y1="' + (H - B) + '" x2="' + f1(X(ax)) + '" y2="4" marker-end="url(#' + id + 'a)"/>' +
+      '<text class="pl-ax" x="' + (W - 6) + '" y="' + f1(Y(ay) - 8) + '" text-anchor="end">' + esc(s.xl || "x") + "</text>" +
+      '<text class="pl-ax" x="' + f1(X(ax) + 8) + '" y="14">' + esc(s.yl || "y") + "</text>";
+    if (ax === 0 && ay === 0) h += '<text class="pl-num" x="' + f1(X(0) - 5) + '" y="' + f1(Y(0) + 15) + '" text-anchor="end">O</text>';
+    /* 점선 */
+    (s.guides || []).forEach(function (q) { h += '<line class="pl-guide" x1="' + f1(X(q[0])) + '" y1="' + f1(Y(q[1])) + '" x2="' + f1(X(q[2])) + '" y2="' + f1(Y(q[3])) + '"/>'; });
+    /* 그래프 */
+    (s.fns || []).forEach(function (g) {
+      var d = "";
+      if (typeof g.f !== "function" && g.f && g.f.length) g.f.forEach(function (p, i) { d += (i ? " L" : "M") + f1(X(p[0])) + "," + f1(Y(p[1])); });
+      else {
+        var fn = toFn(g.f), a = g.a == null ? x0 : g.a, b = g.b == null ? x1 : g.b, n = 240, i;
+        for (i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = fn(x); y = Math.max(y0 - (y1 - y0), Math.min(y1 + (y1 - y0), y)); d += (i ? " L" : "M") + f1(X(x)) + "," + f1(Y(y)); }
+      }
+      h += '<path class="pl-curve c' + (g.c || 0) + '" d="' + d + '" clip-path="url(#' + id + ')"/>';
+    });
+    /* 눈금 이름 */
+    (s.xt || []).forEach(function (t) { h += '<line class="pl-tick" x1="' + f1(X(t[0])) + '" y1="' + f1(Y(ay) - 3) + '" x2="' + f1(X(t[0])) + '" y2="' + f1(Y(ay) + 3) + '"/><text class="pl-num" x="' + f1(X(t[0])) + '" y="' + f1(Y(ay) + (t[2] ? -7 : 16)) + '" text-anchor="middle">' + esc(t[1]) + "</text>"; });
+    (s.yt || []).forEach(function (t) { h += '<line class="pl-tick" x1="' + f1(X(ax) - 3) + '" y1="' + f1(Y(t[0])) + '" x2="' + f1(X(ax) + 3) + '" y2="' + f1(Y(t[0])) + '"/><text class="pl-num" x="' + f1(X(ax) - 6) + '" y="' + f1(Y(t[0]) + 4) + '" text-anchor="end">' + esc(t[1]) + "</text>"; });
+    (s.pts || []).forEach(function (p) {
+      h += '<circle class="pl-pt" cx="' + f1(X(p[0])) + '" cy="' + f1(Y(p[1])) + '" r="3.2"/>' +
+        (p[2] ? '<text class="pl-num" x="' + f1(X(p[0]) + (p[3] || 6)) + '" y="' + f1(Y(p[1]) + (p[4] == null ? -6 : p[4])) + '">' + esc(p[2]) + "</text>" : "");
+    });
+    /* 이름표: 넓이 이름은 굵게, 그래프 이름은 기울여서 */
+    (s.fills || []).forEach(function (g) { if (g.lab) h += '<text class="pl-area" x="' + f1(X(g.at[0])) + '" y="' + f1(Y(g.at[1])) + '" text-anchor="middle">' + esc(g.lab) + "</text>"; });
+    (s.fns || []).forEach(function (g) { if (g.lab) h += '<text class="pl-lab c' + (g.c || 0) + '" x="' + f1(X(g.at[0])) + '" y="' + f1(Y(g.at[1])) + '" text-anchor="' + (g.anchor || "start") + '">' + esc(g.lab) + "</text>"; });
+    return '<svg class="plot" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(s.aria || "함수의 그래프") + '">' + h + "</svg>";
+  };
+})();
+
+</script>
+<script>
+/* 정적분의 활용 — 넓이, 속도와 거리 : 단계, 개념 설명, 문제 데이터
+   ─ 단계(CAMPS)마다 ses(1차시/2차시)가 있다. 차시마다 앞 단계를 통과해야 다음 단계가 열린다.
+   ─ tiers = 묶음. 묶음마다 문제 하나를 골라 풀면 그 묶음을 통과한다(8단계는 묶음이 두 개).
+   ─ 선택지(o)는 첫 번째가 정답이며 화면에서 섞어 보여 준다. "T:"로 시작하면 글, 아니면 수식.
+   ─ 수 입력 칸 f = [이름표(수식), 정답, 함정] . 함정 = { "오답값": [오개념 이름표, 안내 문구] }
+   ─ 문항에는 테마 낱말(산타, 썰매, 선물)을 넣지 않는다. 테마는 app.js 에서만 입힌다.
+   ─ 정답은 교과서 해설과 대조했다. */
+(function () {
+  /* 오개념 이름표: 관리자 화면에서 이 이름으로 모아 보여 준다 */
+  window.MIS = {
+    sign: "x축 아래쪽(음수) 부분을 그대로 적분함",
+    split: "교점(부호가 바뀌는 곳)에서 구간을 나누지 않음",
+    order: "(위) − (아래)의 순서를 거꾸로 함",
+    cross: "교점(적분 구간)을 잘못 구함",
+    form: "넓이 공식의 분모·차수 혼동 (6과 12)",
+    coef: "최고차항의 계수를 곱하지 않음",
+    zero: "넓이가 같다 ⇔ 정적분 0 을 쓰지 못함",
+    inv: "역함수 그래프의 대칭(y=x)을 쓰지 못함",
+    amgm: "산술평균과 기하평균의 관계 적용 실수",
+    dist: "위치(위치의 변화량)와 움직인 거리 혼동",
+    stop: "속도가 0인 시각을 못 찾음",
+    meet: "만나는 조건(위치가 같다)을 세우지 못함",
+    half: "삼각형·사다리꼴 넓이에서 ½을 빠뜨림",
+    calc: "부정적분·대입 계산 실수"
+  };
+
+  var D = function (t) { return "\\(\\displaystyle " + t + "\\)"; };
+  var m = function (t) { return "\\(" + t + "\\)"; };
+  var P = window.PLOT;
+  function fig(spec) { return '<div class="fig">' + P(spec) + "</div>"; }
+  /* 함정 목록을 만든다. 정답과 같은 값, 이미 넣은 값은 건너뛴다 */
+  function traps(ans, list) {
+    var o = {};
+    list.forEach(function (t) { var k = String(t[0]); if (k !== String(ans) && !o[k]) o[k] = [t[1], t[2]]; });
+    return o;
+  }
+  var ASK_SUB = "위끝을 넣은 값에서 아래끝을 넣은 값을 뺐나요? 분수는 통분해서 계산합니다.";
+  var ASK_TOP = "구간 가운데의 수 하나를 두 식에 넣어 보세요. 어느 쪽 값이 더 큰가요?";
+  var ASK_FORM = "두 식을 뺀 것이 이차식인가요, 중근이 있는 삼차식인가요? 공식의 분모와 거듭제곱을 다시 확인하세요.";
+  var ASK_ZERO = "\\(x\\)축(또는 아래 그래프)보다 위쪽 넓이는 정적분에서 +, 아래쪽 넓이는 −로 들어갑니다. 두 넓이가 같으면 정적분은 얼마인가요?";
+  var ASK_DIST = "묻는 것이 ‘위치(높이)’인가요, ‘움직인 거리’인가요? 위치는 부호를 그대로, 움직인 거리는 모두 양수로 셉니다.";
+
+  /* ───────── 그림 ───────── */
+  var F08 = { x: [-0.7, 4.4], y: [-1.6, 4.3], aria: "도함수 y=f′(x)의 그래프. x=1, x=3에서 x축과 만나고 y절편은 3이다",
+    fns: [{ f: function (x) { return x * x - 4 * x + 3; }, a: -0.5, b: 4.3, c: 0, lab: "y=f′(x)", at: [3.15, 3.7] }],
+    xt: [[1, "1"], [3, "3"]], yt: [[3, "3"]] };
+  var F13 = { x: [-4.9, 1.6], y: [-1.6, 10.8], h: 260, aria: "두 곡선 y=x²(x+4)와 y=ax(x+4). 왼쪽 부분 S₁, 오른쪽 부분 S₂",
+    fills: [{ top: function (x) { return x * x * (x + 4); }, bot: function (x) { return -2 * x * (x + 4); }, a: -4, b: -2, c: 0, lab: "S₁", at: [-3.25, 6.4] },
+      { top: function (x) { return -2 * x * (x + 4); }, bot: function (x) { return x * x * (x + 4); }, a: -2, b: 0, c: 1, lab: "S₂", at: [-1.05, 3.1] }],
+    fns: [{ f: function (x) { return x * x * (x + 4); }, a: -4.6, b: 1.6, c: 0, lab: "y=x²(x+4)", at: [-0.2, 10.1] },
+      { f: function (x) { return -2 * x * (x + 4); }, a: -4.6, b: 1.6, c: 1, lab: "y=ax(x+4)", at: [0.15, -1.0] }],
+    xt: [[-4, "−4"]] };
+  var fInv = function (x) { return 1 + 5 * Math.pow(Math.max(0, (x - 1) / 5), 0.25); };
+  var gInv = function (x) { return 1 + 5 * Math.pow((x - 1) / 5, 4); };
+  var F14 = { x: [-0.6, 7.2], y: [-0.6, 7.2], aria: "y=f(x)와 역함수 y=g(x)의 그래프가 (1,1), (6,6)에서 만나고 그 사이가 색칠되어 있다",
+    fills: [{ top: fInv, bot: gInv, a: 1, b: 6, c: 2 }],
+    fns: [{ f: fInv, a: 1, b: 7, c: 0, lab: "y=f(x)", at: [1.2, 5.7] }, { f: gInv, a: 1, b: 6.35, c: 1, lab: "y=g(x)", at: [3.6, 1.1] }],
+    guides: [[6, 0, 6, 6], [0, 6, 6, 6], [0, 1, 1, 1], [1, 0, 1, 1]], xt: [[1, "1"], [6, "6"]], yt: [[1, "1"], [6, "6"]] };
+  var fU16 = function (x) { return x * x + 2; }, gU16 = function (x) { return Math.sqrt(Math.max(0, x - 2)); };
+  var FU16 = { x: [-0.6, 7.0], y: [-0.6, 7.0], aria: "y=f(x)=x²+2와 역함수 y=g(x), 직선 y=x. 넓이 A, B, C가 표시되어 있다",
+    fills: [{ top: fU16, bot: 0, a: 0, b: 2, c: 3, lab: "C", at: [1, 1.2] }, { top: 6, bot: fU16, a: 0, b: 2, c: 0, lab: "B", at: [0.55, 4.6] },
+      { top: gU16, bot: 0, a: 2, b: 6, c: 1, lab: "A", at: [4.6, 0.6] }],
+    fns: [{ f: fU16, a: 0, b: 2.18, c: 0, lab: "y=f(x)", at: [2.3, 6.5] }, { f: gU16, a: 2, b: 6.9, c: 1, lab: "y=g(x)", at: [5.0, 2.55] },
+      { f: function (x) { return x; }, a: -0.4, b: 6.8, c: 2, lab: "y=x", at: [6.3, 5.6], anchor: "end" }],
+    guides: [[2, 0, 2, 6], [0, 6, 2, 6], [6, 0, 6, 2], [0, 2, 6, 2]], xt: [[2, "2"], [6, "6"]], yt: [[2, "2"], [6, "6"]] };
+  var F16 = { x: [-0.7, 10], y: [-3.1, 3.1], h: 210, xl: "t", yl: "v(t)", aria: "속도 v(t)의 그래프. 0~2초 −a까지 내려가고 5초까지 −a, 7초에 a, 8초에 0, 9초에 −a",
+    fns: [{ f: [[0, 0], [2, -2], [5, -2], [7, 2], [8, 0], [9, -2]], c: 0 }],
+    guides: [[2, 0, 2, -2], [5, 0, 5, -2], [7, 0, 7, 2], [9, 0, 9, -2], [0, 2, 7, 2], [0, -2, 2, -2]],
+    xt: [[2, "2", 1], [5, "5", 1], [6, "6"], [7, "7"], [8, "8"], [9, "9", 1]], yt: [[2, "a"], [-2, "−a"]] };
+  var FU18 = { x: [-0.6, 7], y: [-1.6, 2.6], h: 210, xl: "t", yl: "v(t)", aria: "속도 v(t)의 그래프. (0,0), (1,1), (3,2), (4,0), (6,−1)을 잇는 꺾은선",
+    fns: [{ f: [[0, 0], [1, 1], [3, 2], [4, 0], [6, -1]], c: 0 }],
+    guides: [[1, 0, 1, 1], [3, 0, 3, 2], [0, 1, 1, 1], [0, 2, 3, 2], [6, 0, 6, -1], [0, -1, 6, -1]],
+    xt: [[1, "1"], [3, "3"], [4, "4"], [6, "6", 1]], yt: [[1, "1"], [2, "2"], [-1, "−1"]] };
+
+  /* ───────── 1차시 1단계: 곡선과 x축 사이의 넓이 ───────── */
+  var T06 = { id: "T06", pts: 10, road: "교과서 06", short: "y=x⁴−4x² 와 x축",
+    text: "곡선 " + m("y=x^{4}-4x^{2}") + "과 " + m("x") + "축으로 둘러싸인 도형의 넓이를 구하시오. <small>(교과서 06)</small>",
+    steps: [
+      { t: "nums", p: "① 곡선과 \\(x\\)축의 교점의 \\(x\\)좌표를 작은 것부터 쓰세요.", show: "x^{4}-4x^{2}=x^{2}(x+2)(x-2)=0",
+        f: [["x_{1}", "-2"], ["x_{2}", "0"], ["x_{3}", "2"]], h: "\\(x^{2}=0\\) 또는 \\(x+2=0\\) 또는 \\(x-2=0\\)", ask: "인수분해한 식에서 각 인수가 0이 되는 \\(x\\)를 찾아보세요." },
+      { t: "choice", p: "② 닫힌구간 \\([-2,\\,2]\\)에서 곡선은 \\(x\\)축의 어느 쪽에 있나요?",
+        o: ["T:아래쪽 \\((y\\le0)\\)", "T:위쪽 \\((y\\ge0)\\)", "T:\\([-2,\\,0]\\)에서는 위쪽, \\([0,\\,2]\\)에서는 아래쪽", "T:\\([-2,\\,0]\\)에서는 아래쪽, \\([0,\\,2]\\)에서는 위쪽"],
+        w: [null, "\\(x=1\\)을 넣으면 \\(y=1-4=-3<0\\)입니다.", "\\(x=-1\\)을 넣으면 \\(y=1-4=-3\\)으로 음수입니다. 이 곡선은 \\(y\\)축에 대하여 대칭입니다.", "\\(x=1\\)을 넣으면 \\(y=-3\\)으로 음수입니다."],
+        tg: [null, "sign", "sign", "sign"], h: "\\(x=\\pm1\\)일 때 \\(y=1-4=-3\\)", ask: "구간 안의 수 하나를 넣어 \\(y\\)의 부호를 확인해 보세요." },
+      { t: "choice", p: "③ 넓이를 구하는 식으로 알맞은 것은? (곡선은 \\(y\\)축에 대하여 대칭)",
+        o: ["2\\int_{0}^{2}(4x^{2}-x^{4})\\,dx", "\\int_{-2}^{2}(x^{4}-4x^{2})\\,dx", "2\\int_{0}^{2}(x^{4}-4x^{2})\\,dx", "\\int_{0}^{2}(4x^{2}-x^{4})\\,dx"],
+        w: [null, "곡선이 \\(x\\)축 아래에 있어 이 정적분은 음수가 됩니다. 넓이는 \\(-\\)를 붙여 양수로 만듭니다.", "대칭은 잘 썼지만 \\(x\\)축 아래쪽이라 그대로 적분하면 음수입니다. \\(-(x^{4}-4x^{2})=4x^{2}-x^{4}\\)을 적분합니다.", "오른쪽 절반의 넓이뿐입니다. 왼쪽도 같으니 2배를 합니다."],
+        tg: [null, "sign", "sign", "split"], h: "\\(S=\\int_{-2}^{2}|x^{4}-4x^{2}|\\,dx=2\\int_{0}^{2}(4x^{2}-x^{4})\\,dx\\)", ask: "\\(x\\)축 아래쪽 넓이를 정적분으로 나타낼 때 무엇을 붙였는지 떠올려 보세요." },
+      { t: "nums", p: "④ 넓이를 계산하세요.", show: "2\\left[\\tfrac{4}{3}x^{3}-\\tfrac{1}{5}x^{5}\\right]_{0}^{2}=2\\times(가)=(나)",
+        full: "2\\left[\\tfrac{4}{3}x^{3}-\\tfrac{1}{5}x^{5}\\right]_{0}^{2}=2\\times\\tfrac{64}{15}=\\tfrac{128}{15}",
+        f: [["\\text{(가)}", "64/15", traps("64/15", [["-64/15", "sign", "부호가 반대입니다. \\(4x^{2}-x^{4}\\)을 적분했는지 확인하세요."]])],
+          ["\\text{(나)}", "128/15", traps("128/15", [["-128/15", "sign", "넓이는 양수입니다."], ["64/15", "split", "2배를 하지 않았습니다. 왼쪽 절반도 더해야 합니다."]])]],
+        h: "\\(\\tfrac{4}{3}\\times8-\\tfrac{1}{5}\\times32=\\tfrac{32}{3}-\\tfrac{32}{5}\\)", ask: ASK_SUB }
+    ] };
+  var T07 = { id: "T07", pts: 10, road: "교과서 07", short: "y=−x³, 넓이로 a 찾기",
+    text: "곡선 " + m("y=-x^{3}") + "과 " + m("x") + "축 및 두 직선 " + m("x=-3") + "과 " + m("x=a") + "로 둘러싸인 도형의 넓이가 " + m("\\tfrac{81}{2}") + "일 때, 양수 " + m("a") + "의 값을 구하시오. <small>(교과서 07)</small>",
+    steps: [
+      { t: "choice", p: "① \\(y=-x^{3}\\)의 부호로 알맞은 것은?",
+        o: ["T:\\([-3,\\,0]\\)에서 \\(-x^{3}\\ge0\\), \\([0,\\,a]\\)에서 \\(-x^{3}\\le0\\)", "T:두 구간 모두 \\(-x^{3}\\ge0\\)", "T:두 구간 모두 \\(-x^{3}\\le0\\)", "T:\\([-3,\\,0]\\)에서 \\(-x^{3}\\le0\\), \\([0,\\,a]\\)에서 \\(-x^{3}\\ge0\\)"],
+        w: [null, "\\(x=1\\)을 넣으면 \\(-1\\)로 음수입니다.", "\\(x=-1\\)을 넣으면 \\(-(-1)^{3}=1\\)로 양수입니다.", "음수의 세제곱은 음수이고, 앞에 \\(-\\)가 붙어 있습니다. \\(x=-1\\)을 넣어 보세요."],
+        tg: [null, "sign", "sign", "sign"], h: "\\(x=-1\\)이면 \\(-(-1)^{3}=1>0\\), \\(x=1\\)이면 \\(-1<0\\)", ask: "\\(x=-1\\)과 \\(x=1\\)을 차례로 넣어 보세요." },
+      { t: "nums", p: "② \\(x\\)축 위쪽 부분의 넓이를 구하세요.", show: "\\int_{-3}^{0}(-x^{3})\\,dx=\\left[-\\tfrac{1}{4}x^{4}\\right]_{-3}^{0}",
+        f: [["\\int_{-3}^{0}(-x^{3})\\,dx", "81/4", traps("81/4", [["-81/4", "calc", "(위끝 값) − (아래끝 값) = \\(0-\\left(-\\tfrac{81}{4}\\right)\\)입니다."]])]],
+        h: "\\(0-\\left(-\\tfrac{1}{4}\\times81\\right)=\\tfrac{81}{4}\\)", ask: ASK_SUB },
+      { t: "choice", p: "③ \\(x\\)축 아래쪽 부분의 넓이를 \\(a\\)로 나타내면?",
+        o: ["\\int_{0}^{a}x^{3}\\,dx=\\tfrac{a^{4}}{4}", "\\int_{0}^{a}(-x^{3})\\,dx=-\\tfrac{a^{4}}{4}", "\\int_{0}^{a}x^{3}\\,dx=\\tfrac{a^{3}}{3}", "\\int_{0}^{a}x^{3}\\,dx=a^{4}"],
+        w: [null, "넓이가 음수가 되었습니다. \\(x\\)축 아래쪽은 \\(-\\)를 붙여 \\(x^{3}\\)을 적분합니다.", "\\(x^{3}\\)을 적분하면 \\(\\tfrac{1}{4}x^{4}\\)입니다.", "차수를 올린 뒤 올린 차수 4로 나누어야 합니다."],
+        tg: [null, "sign", "calc", "calc"], h: "\\(\\int_{0}^{a}|-x^{3}|\\,dx=\\int_{0}^{a}x^{3}\\,dx=\\left[\\tfrac{1}{4}x^{4}\\right]_{0}^{a}\\)", ask: "넓이는 언제나 양수입니다. 고른 식이 양수인가요?" },
+      { t: "nums", p: "④ \\(a\\)의 값을 구하세요.", show: "\\tfrac{81}{4}+\\tfrac{a^{4}}{4}=\\tfrac{81}{2}\\ \\Rightarrow\\ a^{4}=(가),\\quad a=(나)",
+        full: "\\tfrac{81}{4}+\\tfrac{a^{4}}{4}=\\tfrac{81}{2}\\ \\Rightarrow\\ a^{4}=81,\\quad a=3",
+        f: [["a^{4}", "81"], ["a", "3", traps("3", [["-3", "calc", "문제에서 \\(a\\)는 양수입니다."], ["81", "calc", "\\(a^{4}=81\\)이면 \\(a\\)는 네제곱해서 81이 되는 수입니다."]])]],
+        h: "양변에 4를 곱하면 \\(81+a^{4}=162\\)", ask: "\\(3^{4}\\)은 얼마인가요?" }
+    ] };
+
+  /* ───────── 1차시 2단계: 두 포물선 사이의 넓이 ───────── */
+  var T11 = { id: "T11", pts: 10, road: "교과서 11", short: "이동한 포물선과 y=x²",
+    text: "곡선 " + m("y=x^{2}") + "을 " + m("x") + "축에 대하여 대칭이동한 후 " + m("x") + "축의 방향으로 2만큼, " + m("y") + "축의 방향으로 10만큼 평행이동한 곡선을 " + m("y=f(x)") + "라 하자. 두 곡선 " + m("y=x^{2}") + "과 " + m("y=f(x)") + "로 둘러싸인 도형의 넓이를 구하시오. <small>(교과서 11)</small>",
+    steps: [
+      { t: "choice", p: "① \\(f(x)\\)를 고르세요.",
+        o: ["-(x-2)^{2}+10", "-(x+2)^{2}+10", "(x-2)^{2}+10", "-(x-2)^{2}-10"],
+        w: [null, "\\(x\\)축의 방향으로 2만큼 평행이동하면 \\(x\\) 대신 \\(x-2\\)를 넣습니다.", "\\(x\\)축에 대하여 대칭이동하면 \\(y\\)가 \\(-y\\)로 바뀌어 \\(y=-x^{2}\\)이 됩니다.", "\\(y\\)축의 방향으로 10만큼 평행이동하면 10을 더합니다."],
+        tg: [null, "calc", "calc", "calc"], h: "\\(y=x^{2}\\ \\to\\ y=-x^{2}\\ \\to\\ y=-(x-2)^{2}+10\\)", ask: "대칭이동 한 번, 평행이동 두 번을 차례로 해 보세요." },
+      { t: "nums", p: "② 두 곡선의 교점의 \\(x\\)좌표를 작은 것부터 쓰세요.", show: "x^{2}=-(x-2)^{2}+10\\ \\Rightarrow\\ 2(x+1)(x-3)=0",
+        f: [["\\alpha", "-1", traps("-1", [["1", "cross", "\\(x+1=0\\)이면 \\(x=-1\\)입니다."]])], ["\\beta", "3", traps("3", [["-3", "cross", "\\(x-3=0\\)이면 \\(x=3\\)입니다."]])]],
+        h: "정리하면 \\(2x^{2}-4x-6=0\\), \\(x^{2}-2x-3=0\\)", ask: "인수분해한 식에서 각 인수가 0이 되는 \\(x\\)를 찾아보세요." },
+      { t: "choice", p: "③ \\(-1\\le x\\le3\\)에서 \\(y=f(x)\\)가 위에 있습니다. (위의 식) − (아래의 식)은?",
+        o: ["f(x)-x^{2}=-2x^{2}+4x+6", "x^{2}-f(x)=2x^{2}-4x-6", "f(x)-x^{2}=-2x^{2}-4x+6", "f(x)-x^{2}=-4x+6"],
+        w: [null, "아래의 식에서 위의 식을 뺐습니다. 순서가 거꾸로입니다.", "\\(-(x-2)^{2}=-x^{2}+4x-4\\)입니다. 부호를 확인하세요.", "\\(-(x-2)^{2}\\)을 전개하면 \\(-x^{2}\\)이 남습니다. \\(x^{2}\\)끼리 지워지지 않습니다."],
+        tg: [null, "order", "calc", "calc"], h: "\\(-(x^{2}-4x+4)+10-x^{2}=-2x^{2}+4x+6\\)", ask: ASK_TOP },
+      { t: "nums", p: "④ 공식으로 넓이를 구하세요.", show: "S=\\dfrac{|-2|\\times\\{3-(-1)\\}^{3}}{6}=(가)", full: "S=\\dfrac{2\\times4^{3}}{6}=\\tfrac{64}{3}",
+        f: [["S", "64/3", traps("64/3", [["32/3", "coef", "최고차항의 계수의 절댓값 \\(|-2|=2\\)를 곱했나요?"], ["-64/3", "order", "넓이는 양수입니다. 계수에 절댓값을 씌웁니다."], ["16/3", "form", "이차식의 공식은 분모가 6이고 세제곱입니다."], ["128/3", "form", "분모는 6입니다."]])]],
+        h: "\\(S=\\dfrac{|a|(\\beta-\\alpha)^{3}}{6}\\), \\(a=-2,\\ \\beta-\\alpha=4\\)", ask: ASK_FORM }
+    ] };
+  var T12 = { id: "T12", pts: 10, road: "교과서 12", short: "넓이 8/3 일 때 a",
+    text: "두 곡선 " + m("y=x^{2}-ax") + "와 " + m("y=ax-x^{2}") + "으로 둘러싸인 도형의 넓이가 " + m("\\tfrac{8}{3}") + "일 때, 양수 " + m("a") + "의 값을 구하시오. <small>(교과서 12)</small>",
+    steps: [
+      { t: "choice", p: "① \\(x^{2}-ax=ax-x^{2}\\)에서 \\(2x(x-a)=0\\)입니다. 교점의 \\(x\\)좌표는?",
+        o: ["x=0\\ \\text{또는}\\ x=a", "x=0\\ \\text{또는}\\ x=2a", "x=-a\\ \\text{또는}\\ x=a", "x=0\\ \\text{또는}\\ x=\\tfrac{a}{2}"],
+        w: [null, "\\(x-a=0\\)이면 \\(x=a\\)입니다.", "\\(2x=0\\)이면 \\(x=0\\)입니다.", "\\(x-a=0\\)이면 \\(x=a\\)입니다."], tg: [null, "cross", "cross", "cross"],
+        h: "\\(2x=0\\) 또는 \\(x-a=0\\)", ask: "각 인수가 0이 되는 \\(x\\)를 찾아보세요." },
+      { t: "choice", p: "② \\(0\\le x\\le a\\)에서 (위의 식) − (아래의 식)은?",
+        o: ["(ax-x^{2})-(x^{2}-ax)=-2x(x-a)", "(x^{2}-ax)-(ax-x^{2})=2x(x-a)", "(ax-x^{2})-(x^{2}-ax)=-2x(x-2a)", "(ax-x^{2})-(x^{2}-ax)=-x(x-a)"],
+        w: [null, "\\(x=\\tfrac{a}{2}\\)를 넣으면 \\(x^{2}-ax\\)는 음수, \\(ax-x^{2}\\)은 양수입니다. 위에 있는 것은 \\(y=ax-x^{2}\\)입니다.", "전개하면 \\(-2x^{2}+2ax=-2x(x-a)\\)입니다.", "\\(x^{2}\\)항이 두 번 빠져 \\(-2x^{2}\\)이 됩니다."],
+        tg: [null, "order", "calc", "calc"], h: "\\(ax-x^{2}-x^{2}+ax=-2x^{2}+2ax\\)", ask: ASK_TOP },
+      { t: "choice", p: "③ 넓이를 \\(a\\)로 나타내면? (공식 \\(\\tfrac{|a|(\\beta-\\alpha)^{3}}{6}\\)에서 계수는 \\(-2\\))",
+        o: ["\\dfrac{2a^{3}}{6}=\\dfrac{a^{3}}{3}", "\\dfrac{a^{3}}{6}", "\\dfrac{2a^{4}}{12}=\\dfrac{a^{4}}{6}", "\\dfrac{2a^{2}}{6}=\\dfrac{a^{2}}{3}"],
+        w: [null, "최고차항의 계수의 절댓값 2를 곱해야 합니다.", "이차식은 세제곱, 분모 6입니다. 네제곱과 12는 중근이 있는 삼차식의 공식입니다.", "\\((\\beta-\\alpha)\\)를 세제곱합니다."],
+        tg: [null, "coef", "form", "form"], h: "\\(\\dfrac{|-2|\\times(a-0)^{3}}{6}\\)", ask: ASK_FORM },
+      { t: "nums", p: "④ \\(a\\)의 값을 구하세요.", show: "\\dfrac{a^{3}}{3}=\\dfrac{8}{3}\\ \\Rightarrow\\ a^{3}=(가),\\quad a=(나)", full: "\\dfrac{a^{3}}{3}=\\dfrac{8}{3}\\ \\Rightarrow\\ a^{3}=8,\\quad a=2",
+        f: [["a^{3}", "8"], ["a", "2", traps("2", [["8", "calc", "\\(a^{3}=8\\)이면 \\(a\\)는 세제곱해서 8이 되는 수입니다."], ["-2", "calc", "\\((-2)^{3}=-8\\)입니다. 그리고 \\(a\\)는 양수입니다."]])]],
+        h: "양변에 3을 곱하면 \\(a^{3}=8\\)", ask: "\\(2^{3}\\)은 얼마인가요?" }
+    ] };
+
+  /* ───────── 1차시 3단계: 중근을 가진 삼차함수 ───────── */
+  var T08 = { id: "T08", pts: 10, road: "교과서 08", short: "f′ 그래프로 f 구하기",
+    text: "삼차함수 " + m("f(x)") + "의 도함수 " + m("f'(x)") + "의 그래프가 아래 그림과 같다. " + m("f(0)=0") + "일 때, 곡선 " + m("y=f(x)") + "와 " + m("x") + "축으로 둘러싸인 도형의 넓이를 구하시오. <small>(교과서 08)</small>",
+    fig: { plot: F08 },
+    steps: [
+      { t: "nums", p: "① 그래프가 \\(x=1,\\ 3\\)에서 \\(x\\)축과 만나므로 \\(f'(x)=a(x-1)(x-3)\\)입니다. 점 \\((0,\\,3)\\)을 지나므로 \\(f'(0)=3a=3\\)입니다. \\(a\\)는?",
+        f: [["a", "1"]], h: "\\(3a=3\\)", ask: "\\(f'(0)\\)에 \\(x=0\\)을 넣으면 \\(a\\times(-1)\\times(-3)\\)입니다." },
+      { t: "choice", p: "② \\(f'(x)=x^{2}-4x+3\\), \\(f(0)=0\\)입니다. \\(f(x)\\)는?",
+        o: ["\\tfrac{1}{3}x^{3}-2x^{2}+3x", "x^{3}-4x^{2}+3x", "\\tfrac{1}{3}x^{3}-2x^{2}+3x+3", "2x-4"],
+        w: [null, "차수만 올리고, 올린 차수로 나누지 않았습니다.", "\\(f(0)=0\\)이므로 적분상수는 0입니다.", "이것은 적분이 아니라 미분한 결과입니다."],
+        tg: [null, "calc", "calc", "calc"], h: "\\(f(x)=\\int(x^{2}-4x+3)\\,dx=\\tfrac{1}{3}x^{3}-2x^{2}+3x+C\\), \\(C=0\\)", ask: "고른 식을 미분해 보세요. \\(f'(x)\\)가 나오나요?" },
+      { t: "choice", p: "③ \\(f(x)\\)를 인수분해한 것은?",
+        o: ["\\tfrac{1}{3}x(x-3)^{2}", "\\tfrac{1}{3}x^{2}(x-3)", "x(x-3)^{2}", "\\tfrac{1}{3}x(x-1)(x-3)"],
+        w: [null, "전개하면 \\(\\tfrac{1}{3}x^{3}-x^{2}\\)이 되어 \\(f(x)\\)와 다릅니다.", "\\(\\tfrac{1}{3}\\)을 빠뜨렸습니다.", "전개하면 \\(\\tfrac{1}{3}x^{3}-\\tfrac{4}{3}x^{2}+x\\)로 \\(f(x)\\)와 다릅니다."],
+        tg: [null, "calc", "coef", "calc"], h: "\\(\\tfrac{1}{3}x(x^{2}-6x+9)=\\tfrac{1}{3}x(x-3)^{2}\\)", ask: "\\(\\tfrac{1}{3}x\\)로 묶어 보세요. 괄호 안이 완전제곱식인가요?" },
+      { t: "nums", p: "④ 공식으로 넓이를 구하세요.", show: "S=\\dfrac{\\tfrac{1}{3}\\times(3-0)^{4}}{12}=(가)", full: "S=\\dfrac{\\tfrac{1}{3}\\times81}{12}=\\tfrac{9}{4}",
+        f: [["S", "9/4", traps("9/4", [["27/4", "coef", "최고차항의 계수 \\(\\tfrac{1}{3}\\)을 곱했나요?"], ["9/2", "form", "중근이 있는 삼차식은 분모가 12입니다. 6은 이차식의 공식입니다."], ["3/4", "form", "중근이 있는 삼차식은 \\((\\beta-\\alpha)\\)를 네제곱합니다."]])]],
+        h: "\\(S=\\dfrac{|a|(\\beta-\\alpha)^{4}}{12}\\), \\(a=\\tfrac{1}{3},\\ \\beta-\\alpha=3\\)", ask: ASK_FORM }
+    ] };
+  var T10 = { id: "T10", pts: 10, road: "교과서 10", short: "접선과 y=x³+1",
+    text: "곡선 " + m("y=x^{3}+1") + " 위의 점 " + m("(1,\\,2)") + "에서의 접선과 이 곡선으로 둘러싸인 도형의 넓이를 구하시오. <small>(교과서 10, 서술형)</small>",
+    steps: [
+      { t: "nums", p: "① 접선의 방정식을 구하세요. (\\(y'=3x^{2}\\))", show: "y-2=(가)(x-1)\\ \\Rightarrow\\ y=(가)x+(나)", full: "y-2=3(x-1)\\ \\Rightarrow\\ y=3x-1",
+        f: [["\\text{(가)}", "3"], ["\\text{(나)}", "-1", traps("-1", [["1", "calc", "\\(y=3x-3+2\\)입니다."], ["-3", "calc", "2를 더하는 것을 빠뜨렸습니다."]])]],
+        h: "기울기는 \\(x=1\\)에서의 미분계수 \\(3\\times1^{2}=3\\)", ask: "접선의 기울기는 접점에서의 미분계수입니다." },
+      { t: "choice", p: "② (곡선) − (접선) \\(=x^{3}-3x+2\\)를 인수분해하면?",
+        o: ["(x-1)^{2}(x+2)", "(x+1)^{2}(x-2)", "(x-1)(x+2)^{2}", "(x-1)^{3}"],
+        w: [null, "접점 \\(x=1\\)에서 0이 되어야 합니다. \\(x=1\\)을 넣어 보세요.", "접점 \\(x=1\\)이 중근입니다. 전개해서 확인해 보세요.", "전개하면 \\(x^{3}-3x^{2}+3x-1\\)입니다."],
+        tg: [null, "calc", "calc", "calc"], h: "접점의 \\(x\\)좌표 1이 중근이 됩니다. \\((x-1)^{2}(x+2)=x^{3}-3x+2\\)", ask: "접선은 접점에서 곡선과 ‘두 번’ 만납니다(중근). 어느 인수가 제곱일까요?" },
+      { t: "nums", p: "③ 교점의 \\(x\\)좌표를 작은 것부터 쓰세요.", f: [["\\alpha", "-2"], ["\\beta", "1"]], h: "\\((x-1)^{2}(x+2)=0\\)", ask: "각 인수가 0이 되는 \\(x\\)를 찾아보세요." },
+      { t: "nums", p: "④ 공식으로 넓이를 구하세요.", show: "S=\\dfrac{1\\times\\{1-(-2)\\}^{4}}{12}=(가)", full: "S=\\dfrac{3^{4}}{12}=\\tfrac{27}{4}",
+        f: [["S", "27/4", traps("27/4", [["27/2", "form", "중근이 있는 삼차식은 분모가 12입니다."], ["9/4", "form", "\\((\\beta-\\alpha)\\)를 네제곱합니다."], ["-27/4", "order", "넓이는 양수입니다."]])]],
+        h: "\\(\\dfrac{81}{12}=\\dfrac{27}{4}\\)", ask: ASK_FORM }
+    ] };
+  var U14 = { id: "U14", pts: 10, road: "대단원 14", short: "조건으로 f 구하기",
+    text: "다항함수 " + m("f(x)") + "가 다음을 모두 만족시킬 때, 곡선 " + m("y=f(x)") + "와 " + m("x") + "축으로 둘러싸인 도형의 넓이를 구하시오. <small>(대단원 14)</small>" +
+      '<div class="cond">(가) ' + m("f'(x)=3x^{2}-4x-4") + "<br>(나) 함수 " + m("y=f(x)") + "의 그래프는 점 " + m("(2,\\,0)") + "을 지난다.</div>",
+    steps: [
+      { t: "choice", p: "① 조건 (가)에서 \\(f(x)\\)는?",
+        o: ["x^{3}-2x^{2}-4x+C", "3x^{3}-4x^{2}-4x+C", "6x-4", "x^{3}-4x^{2}-4x+C"],
+        w: [null, "차수만 올리고, 올린 차수로 나누지 않았습니다.", "이것은 미분한 결과입니다.", "\\(-4x\\)를 적분하면 \\(-2x^{2}\\)입니다."],
+        tg: [null, "calc", "calc", "calc"], h: "\\(\\int(3x^{2}-4x-4)\\,dx=x^{3}-2x^{2}-4x+C\\)", ask: "고른 식을 미분해 보세요. (가)가 나오나요?" },
+      { t: "nums", p: "② 조건 (나) \\(f(2)=0\\)으로 \\(C\\)를 구하세요.", show: "f(2)=8-8-8+C=0", f: [["C", "8", traps("8", [["-8", "calc", "\\(-8+C=0\\)이면 \\(C=8\\)입니다."]])]], h: "\\(-8+C=0\\)", ask: ASK_SUB },
+      { t: "choice", p: "③ \\(f(x)=x^{3}-2x^{2}-4x+8\\)을 인수분해하면?",
+        o: ["(x+2)(x-2)^{2}", "(x-2)(x+2)^{2}", "(x-2)^{3}", "(x-2)(x+2)"],
+        w: [null, "\\(f(2)=0\\)인데 \\(x=2\\)가 중근인지 \\(x=-2\\)가 중근인지 확인하세요. 전개해 보세요.", "전개하면 \\(x^{3}-6x^{2}+\\cdots\\)입니다.", "삼차식인데 이차식이 되었습니다."],
+        tg: [null, "calc", "calc", "calc"], h: "\\(x^{2}(x-2)-4(x-2)=(x-2)(x^{2}-4)=(x-2)^{2}(x+2)\\)", ask: "앞의 두 항, 뒤의 두 항으로 묶어 보세요." },
+      { t: "nums", p: "④ 공식으로 넓이를 구하세요.", show: "S=\\dfrac{1\\times\\{2-(-2)\\}^{4}}{12}=(가)", full: "S=\\dfrac{4^{4}}{12}=\\tfrac{64}{3}",
+        f: [["S", "64/3", traps("64/3", [["128/3", "form", "중근이 있는 삼차식은 분모가 12입니다."], ["16/3", "form", "\\((\\beta-\\alpha)\\)를 네제곱합니다."]])]],
+        h: "\\(\\dfrac{256}{12}=\\dfrac{64}{3}\\)", ask: ASK_FORM }
+    ] };
+
+  /* ───────── 1차시 4단계: 두 곡선 사이의 넓이 — 한 단계 더 ───────── */
+  var T14 = { id: "T14", pts: 20, road: "교과서 14", short: "f 와 역함수 g 사이",
+    text: "함수 " + m("y=f(x)") + "와 그 역함수 " + m("y=g(x)") + "의 그래프가 아래 그림과 같다. 두 함수의 그래프가 두 점 " + m("(1,\\,1)") + "과 " + m("(6,\\,6)") + "에서 만나고 " + m("\\int_{1}^{6}f(x)\\,dx=25") + "일 때, 두 곡선 " + m("y=f(x)") + "와 " + m("y=g(x)") + "로 둘러싸인 도형의 넓이를 구하시오. <small>(교과서 14)</small>",
+    fig: { plot: F14 },
+    steps: [
+      { t: "choice", p: "① 함수 \\(y=f(x)\\)와 그 역함수 \\(y=g(x)\\)의 그래프는 어떤 직선에 대하여 대칭인가요?",
+        o: ["T:직선 \\(y=x\\)", "T:직선 \\(y=-x\\)", "T:\\(x\\)축", "T:\\(y\\)축"],
+        w: [null, "역함수는 \\(x\\)와 \\(y\\)를 바꾼 것입니다. \\((1,\\,1)\\), \\((6,\\,6)\\)처럼 두 좌표가 같은 점들이 이루는 직선을 생각해 보세요.", "역함수는 \\(x\\)와 \\(y\\)를 바꾼 것입니다.", "역함수는 \\(x\\)와 \\(y\\)를 바꾼 것입니다."],
+        tg: [null, "inv", "inv", "inv"], h: "역함수의 그래프는 직선 \\(y=x\\)에 대하여 대칭입니다.", ask: "두 그래프가 만나는 점 \\((1,\\,1)\\), \\((6,\\,6)\\)은 어떤 직선 위에 있나요?" },
+      { t: "choice", p: "② 색칠한 부분을 직선 \\(y=x\\)로 나누면 두 부분의 넓이가 같습니다. 넓이를 구하는 식은?",
+        o: ["2\\int_{1}^{6}\\{f(x)-x\\}\\,dx", "\\int_{1}^{6}\\{f(x)-x\\}\\,dx", "2\\int_{1}^{6}f(x)\\,dx", "\\int_{1}^{6}f(x)\\,dx"],
+        w: [null, "직선 \\(y=x\\) 위쪽 절반의 넓이뿐입니다. 아래쪽도 같으니 2배를 합니다.", "\\(f(x)\\) 아래 넓이 전체가 아니라 \\(f(x)\\)와 직선 \\(y=x\\) 사이의 넓이입니다.", "\\(f(x)\\) 아래 넓이 전체가 아니라 \\(f(x)\\)와 직선 \\(y=x\\) 사이의 넓이입니다."],
+        tg: [null, "inv", "inv", "inv"], h: "위쪽 절반 \\(=\\int_{1}^{6}\\{f(x)-x\\}\\,dx\\), 전체는 그 2배", ask: "그림에 직선 \\(y=x\\)를 그어 보세요. 위쪽 절반은 어느 두 그래프 사이인가요?" },
+      { t: "nums", p: "③ \\(\\int_{1}^{6}x\\,dx\\)를 구하세요.", show: "\\int_{1}^{6}x\\,dx=\\left[\\tfrac{1}{2}x^{2}\\right]_{1}^{6}",
+        f: [["\\int_{1}^{6}x\\,dx", "35/2", traps("35/2", [["18", "calc", "아래끝 1을 넣은 값 \\(\\tfrac12\\)을 빼야 합니다."], ["35", "half", "\\(\\tfrac{1}{2}x^{2}\\)의 \\(\\tfrac12\\)을 빠뜨렸습니다."]])]],
+        h: "\\(18-\\tfrac{1}{2}\\)", ask: ASK_SUB },
+      { t: "nums", p: "④ 넓이를 구하세요.", show: "2\\left(25-\\tfrac{35}{2}\\right)=(가)", full: "2\\left(25-\\tfrac{35}{2}\\right)=15",
+        f: [["S", "15", traps("15", [["15/2", "inv", "2배를 하지 않았습니다."], ["50", "inv", "\\(\\int_{1}^{6}x\\,dx\\)를 빼야 합니다."]])]], h: "\\(2\\times\\tfrac{15}{2}\\)", ask: ASK_SUB }
+    ] };
+  var U16 = { id: "U16", pts: 20, road: "대단원 16", short: "∫f + ∫g (역함수)",
+    text: "함수 " + m("f(x)=x^{2}+2\\ (x\\ge0)") + "의 역함수를 " + m("g(x)") + "라 할 때, " + m("\\int_{0}^{2}f(x)\\,dx+\\int_{2}^{6}g(x)\\,dx") + "의 값을 구하시오. <small>(대단원 16)</small>",
+    fig: { plot: FU16 },
+    steps: [
+      { t: "nums", p: "① \\(f(0)\\)과 \\(f(2)\\)를 구하세요.", f: [["f(0)", "2"], ["f(2)", "6"]], h: "\\(0^{2}+2\\), \\(2^{2}+2\\)", ask: "\\(x\\) 자리에 수를 넣어 보세요." },
+      { t: "choice", p: "② 그림에서 \\(\\int_{2}^{6}g(x)\\,dx\\)는 넓이 A입니다. 두 그래프가 직선 \\(y=x\\)에 대하여 대칭이므로 A와 넓이가 같은 것은?",
+        o: ["T:B", "T:C", "T:A+C", "T:B+C"],
+        w: [null, "C는 \\(\\int_{0}^{2}f(x)\\,dx\\)입니다. 직선 \\(y=x\\)로 접으면 A와 겹치는 것을 찾으세요.", "A 하나와 같은 넓이를 찾습니다.", "A 하나와 같은 넓이를 찾습니다."],
+        tg: [null, "inv", "inv", "inv"], h: "A를 직선 \\(y=x\\)로 접으면 B와 겹칩니다.", ask: "A를 직선 \\(y=x\\)를 접는 선으로 삼아 접어 보세요. 어디에 겹치나요?" },
+      { t: "choice", p: "③ 구하는 값은 C+B입니다. C+B는 어떤 도형의 넓이인가요?",
+        o: ["T:가로 2, 세로 6인 직사각형", "T:가로 6, 세로 6인 정사각형", "T:가로 2, 세로 2인 정사각형", "T:가로 6, 세로 2인 직사각형"],
+        w: [null, "C와 B를 합친 모양을 그림에서 확인하세요. 가로는 0부터 2까지입니다.", "C와 B를 합친 모양을 그림에서 확인하세요. 세로는 0부터 6까지입니다.", "C와 B를 합친 모양을 그림에서 확인하세요. 가로는 0부터 2까지입니다."],
+        tg: [null, "inv", "inv", "inv"], h: "C와 B를 합치면 \\(0\\le x\\le2\\), \\(0\\le y\\le6\\)인 직사각형", ask: "그림의 점선을 따라 C와 B를 합친 모양을 보세요." },
+      { t: "nums", p: "④ 값을 구하세요.", f: [["\\int_{0}^{2}f(x)\\,dx+\\int_{2}^{6}g(x)\\,dx", "12", traps("12", [["36", "inv", "가로는 2입니다."], ["4", "inv", "세로는 6입니다."]])]], h: "\\(2\\times6\\)", ask: "직사각형의 넓이 = 가로 × 세로" }
+    ] };
+  var U23 = { id: "U23", pts: 20, road: "대단원 23", short: "넓이의 최솟값",
+    text: "양수 " + m("k") + "에 대하여 두 곡선 " + m("y=8kx^{3}") + "과 " + m("y=-\\tfrac{1}{2k}x^{3}") + " 및 직선 " + m("x=1") + "로 둘러싸인 도형의 넓이의 최솟값을 구하시오. <small>(대단원 23)</small>",
+    steps: [
+      { t: "choice", p: "① \\(0\\le x\\le1\\)에서 위에 있는 곡선은?",
+        o: ["T:\\(y=8kx^{3}\\)", "T:\\(y=-\\tfrac{1}{2k}x^{3}\\)", "T:두 곡선이 번갈아 위에 온다", "T:\\(k\\)의 값에 따라 다르다"],
+        w: [null, "\\(k>0,\\ x>0\\)이면 \\(-\\tfrac{1}{2k}x^{3}\\)은 음수입니다.", "\\(0<x\\le1\\)에서 \\(8kx^{3}\\)은 늘 양수, 다른 쪽은 늘 음수입니다.", "\\(k\\)가 양수이므로 부호는 바뀌지 않습니다."],
+        tg: [null, "order", "order", "order"], h: "\\(8kx^{3}\\ge0\\ge-\\tfrac{1}{2k}x^{3}\\)", ask: ASK_TOP },
+      { t: "choice", p: "② 넓이 \\(\\int_{0}^{1}\\left(8k+\\tfrac{1}{2k}\\right)x^{3}\\,dx\\)를 \\(k\\)로 나타내면?",
+        o: ["2k+\\dfrac{1}{8k}", "2k-\\dfrac{1}{8k}", "8k+\\dfrac{1}{2k}", "\\dfrac{8k}{3}+\\dfrac{1}{6k}"],
+        w: [null, "(위) − (아래) \\(=8kx^{3}-\\left(-\\tfrac{1}{2k}x^{3}\\right)\\)이므로 더하기가 됩니다.", "\\(\\int_{0}^{1}x^{3}\\,dx=\\tfrac{1}{4}\\)을 곱하지 않았습니다.", "\\(x^{3}\\)을 적분하면 \\(\\tfrac{1}{4}x^{4}\\)입니다."],
+        tg: [null, "order", "calc", "calc"], h: "\\(\\left(8k+\\tfrac{1}{2k}\\right)\\times\\tfrac{1}{4}\\)", ask: "\\(\\int_{0}^{1}x^{3}\\,dx\\)부터 구해 보세요." },
+      { t: "nums", p: "③ 산술평균과 기하평균의 관계로 최솟값을 구하세요.", show: "2k+\\dfrac{1}{8k}\\ge2\\sqrt{2k\\times\\dfrac{1}{8k}}=2\\sqrt{(가)}=(나)",
+        full: "2k+\\dfrac{1}{8k}\\ge2\\sqrt{\\tfrac{1}{4}}=1",
+        f: [["\\text{(가)}", "1/4", traps("1/4", [["16", "amgm", "\\(2k\\times\\tfrac{1}{8k}=\\tfrac{2}{8}\\)입니다."]])], ["\\text{(나)}", "1", traps("1", [["1/2", "amgm", "앞에 있는 2를 곱했나요?"], ["2", "amgm", "\\(\\sqrt{\\tfrac14}=\\tfrac12\\)입니다."]])]],
+        h: "\\(\\sqrt{\\tfrac{1}{4}}=\\tfrac{1}{2}\\), \\(2\\times\\tfrac{1}{2}=1\\)", ask: "\\(a>0,\\ b>0\\)일 때 \\(a+b\\ge2\\sqrt{ab}\\)" },
+      { t: "nums", p: "④ 등호가 성립할 때 \\(k\\)의 값을 구하세요.", show: "2k=\\dfrac{1}{8k}\\ \\Rightarrow\\ k^{2}=\\dfrac{1}{16}",
+        f: [["k", "1/4", traps("1/4", [["-1/4", "calc", "\\(k\\)는 양수입니다."], ["1/16", "calc", "\\(k^{2}=\\tfrac{1}{16}\\)이면 \\(k\\)는 제곱해서 \\(\\tfrac{1}{16}\\)이 되는 수입니다."]])]],
+        h: "등호는 \\(2k=\\tfrac{1}{8k}\\)일 때", ask: "양변에 \\(8k\\)를 곱해 보세요." }
+    ] };
+
+  /* ───────── 2차시 5단계: 구간을 나누는 넓이 ───────── */
+  var T09 = { id: "T09", pts: 10, road: "교과서 09", short: "y=x|x−3| 와 y=3x",
+    text: "함수 " + m("y=x|x-3|") + "의 그래프와 직선 " + m("y=3x") + "로 둘러싸인 도형의 넓이를 구하시오. <small>(교과서 09)</small>",
+    steps: [
+      { t: "choice", p: "① 절댓값을 없애고 나타내면?",
+        o: ["T:\\(x\\ge3\\)일 때 \\(x^{2}-3x\\), \\(x<3\\)일 때 \\(3x-x^{2}\\)", "T:\\(x\\ge3\\)일 때 \\(3x-x^{2}\\), \\(x<3\\)일 때 \\(x^{2}-3x\\)", "T:언제나 \\(x^{2}-3x\\)", "T:언제나 \\(3x-x^{2}\\)"],
+        w: [null, "\\(x\\ge3\\)이면 \\(x-3\\ge0\\)이라 절댓값을 그대로 벗깁니다.", "\\(x<3\\)이면 \\(x-3<0\\)이라 \\(|x-3|=3-x\\)입니다.", "\\(x\\ge3\\)이면 \\(|x-3|=x-3\\)입니다."],
+        tg: [null, "split", "split", "split"], h: "\\(|x-3|=x-3\\ (x\\ge3)\\), \\(|x-3|=3-x\\ (x<3)\\)", ask: "\\(x-3\\)이 양수인 곳과 음수인 곳을 나누어 보세요." },
+      { t: "nums", p: "② 직선 \\(y=3x\\)와 만나는 점의 \\(x\\)좌표를 작은 것부터 쓰세요.", show: "x\\ge3:\\ x^{2}-3x=3x,\\quad x<3:\\ 3x-x^{2}=3x",
+        f: [["x_{1}", "0"], ["x_{2}", "6"]], h: "\\(x\\ge3\\)이면 \\(x(x-6)=0\\)에서 \\(x=6\\), \\(x<3\\)이면 \\(x^{2}=0\\)에서 \\(x=0\\)", ask: "범위에 맞는 해만 남기세요." },
+      { t: "choice", p: "③ 넓이를 구하는 식은? (직선 \\(y=3x\\)가 위)",
+        o: ["\\int_{0}^{3}x^{2}\\,dx+\\int_{3}^{6}(6x-x^{2})\\,dx", "\\int_{0}^{6}(6x-x^{2})\\,dx", "\\int_{0}^{6}x^{2}\\,dx", "\\int_{0}^{3}(6x-x^{2})\\,dx+\\int_{3}^{6}x^{2}\\,dx"],
+        w: [null, "\\(x<3\\)과 \\(x\\ge3\\)에서 아래 그래프의 식이 다르므로 \\(x=3\\)에서 구간을 나눕니다.", "\\(x=3\\)에서 아래 그래프의 식이 바뀝니다. 구간을 나눕니다.", "두 구간의 식을 서로 바꾸어 썼습니다."],
+        tg: [null, "split", "split", "split"], h: "\\(0\\le x\\le3\\): \\(3x-(3x-x^{2})=x^{2}\\), \\(3\\le x\\le6\\): \\(3x-(x^{2}-3x)=6x-x^{2}\\)", ask: "구간마다 (위의 식) − (아래의 식)을 따로 계산해 보세요." },
+      { t: "nums", p: "④ 넓이를 계산하세요.",
+        f: [["\\int_{0}^{3}x^{2}\\,dx", "9"], ["\\int_{3}^{6}(6x-x^{2})\\,dx", "18"], ["S", "27", traps("27", [["36", "split", "\\(\\int_{0}^{6}(6x-x^{2})\\,dx\\)를 계산했습니다. 구간을 나누세요."]])]],
+        h: "\\(\\left[\\tfrac13x^{3}\\right]_{0}^{3}=9\\), \\(\\left[3x^{2}-\\tfrac13x^{3}\\right]_{3}^{6}=36-18=18\\)", ask: ASK_SUB }
+    ] };
+  var U13 = { id: "U13", pts: 10, road: "대단원 13", short: "포물선·직선·x=−2",
+    text: "곡선 " + m("y=-x^{2}+2x+2") + " 및 두 직선 " + m("y=2x+1") + "과 " + m("x=-2") + "로 둘러싸인 도형의 넓이를 구하시오. <small>(대단원 13)</small>",
+    steps: [
+      { t: "nums", p: "① 곡선과 직선 \\(y=2x+1\\)의 교점의 \\(x\\)좌표를 작은 것부터 쓰세요.", show: "-x^{2}+2x+2=2x+1\\ \\Rightarrow\\ x^{2}=1",
+        f: [["x_{1}", "-1"], ["x_{2}", "1"]], h: "\\((x+1)(x-1)=0\\)", ask: "\\(x^{2}=1\\)이 되는 수는 두 개입니다." },
+      { t: "choice", p: "② 각 구간에서 위에 있는 그래프는?",
+        o: ["T:\\([-2,\\,-1]\\)에서는 직선, \\([-1,\\,1]\\)에서는 곡선", "T:\\([-2,\\,-1]\\)에서는 곡선, \\([-1,\\,1]\\)에서는 직선", "T:두 구간 모두 곡선", "T:두 구간 모두 직선"],
+        w: [null, "\\(x=-2\\)를 넣으면 곡선은 \\(-6\\), 직선은 \\(-3\\)입니다.", "\\(x=0\\)을 넣으면 곡선은 2, 직선은 1입니다. 위아래가 바뀌는지 확인하세요.", "\\(x=-2\\)를 넣으면 직선이 위입니다. 위아래가 바뀌는지 확인하세요."],
+        tg: [null, "split", "split", "split"], h: "\\(x=-2\\): 곡선 \\(-6\\), 직선 \\(-3\\) / \\(x=0\\): 곡선 2, 직선 1", ask: ASK_TOP },
+      { t: "nums", p: "③ 두 구간의 넓이를 각각 구하세요.",
+        f: [["\\int_{-2}^{-1}(x^{2}-1)\\,dx", "4/3", traps("4/3", [["-4/3", "order", "(위) − (아래) = (직선) − (곡선) = \\(x^{2}-1\\)입니다. 넓이는 양수입니다."]])], ["\\int_{-1}^{1}(1-x^{2})\\,dx", "4/3"]],
+        h: "\\(\\left[\\tfrac13x^{3}-x\\right]_{-2}^{-1}=\\tfrac23-\\left(-\\tfrac23\\right)\\), \\(\\left[x-\\tfrac13x^{3}\\right]_{-1}^{1}=\\tfrac23-\\left(-\\tfrac23\\right)\\)", ask: ASK_SUB },
+      { t: "nums", p: "④ 넓이를 구하세요.", f: [["S", "8/3", traps("8/3", [["0", "split", "구간을 나누지 않고 \\(\\int_{-2}^{1}(1-x^{2})\\,dx\\)를 계산하면 위아래가 바뀐 부분이 지워집니다."], ["4/3", "split", "두 부분을 모두 더합니다."]])]],
+        h: "\\(\\tfrac43+\\tfrac43\\)", ask: "③에서 구한 두 넓이를 더하세요." }
+    ] };
+
+  /* ───────── 2차시 6단계: 두 넓이가 같을 때 (정적분 = 0) ───────── */
+  var T13 = { id: "T13", pts: 10, road: "교과서 13", short: "S₁=S₂ 일 때 a",
+    text: "다음 그림과 같이 두 곡선 " + m("y=x^{2}(x+4)") + "와 " + m("y=ax(x+4)") + "로 둘러싸인 도형의 각 부분의 넓이를 " + m("S_{1}") + "과 " + m("S_{2}") + "라 하자. " + m("S_{1}=S_{2}") + "일 때, 상수 " + m("a") + "의 값을 구하시오. (단, " + m("-4<a<0") + ") <small>(교과서 13)</small>",
+    fig: { plot: F13 },
+    steps: [
+      { t: "choice", p: "① \\(S_{1}=S_{2}\\)일 때 성립하는 식은?",
+        o: ["\\int_{-4}^{0}\\{x^{2}(x+4)-ax(x+4)\\}\\,dx=0", "\\int_{-4}^{0}|x^{2}(x+4)-ax(x+4)|\\,dx=0", "S_{1}+S_{2}=0", "\\int_{-4}^{0}x^{2}(x+4)\\,dx=0"],
+        w: [null, "절댓값을 씌우면 \\(S_{1}+S_{2}\\)가 되어 0이 될 수 없습니다.", "넓이는 양수이므로 더해서 0이 될 수 없습니다.", "곡선 \\(y=ax(x+4)\\)와의 차이를 적분해야 합니다."],
+        tg: [null, "zero", "zero", "zero"], h: "\\(\\int_{-4}^{0}(\\text{차})\\,dx=S_{1}-S_{2}=0\\)", ask: ASK_ZERO },
+      { t: "choice", p: "② \\(x^{2}(x+4)-ax(x+4)\\)를 전개한 것은?",
+        o: ["x^{3}+(4-a)x^{2}-4ax", "x^{3}+(4+a)x^{2}+4ax", "x^{3}-ax^{2}-4ax", "x^{3}+4x^{2}-ax"],
+        w: [null, "\\(-ax(x+4)=-ax^{2}-4ax\\)입니다.", "\\(x^{2}(x+4)=x^{3}+4x^{2}\\)입니다.", "\\(-ax(x+4)\\)를 모두 전개하세요."],
+        tg: [null, "calc", "calc", "calc"], h: "\\(x^{3}+4x^{2}-ax^{2}-4ax\\)", ask: "괄호를 하나씩 풀어 보세요." },
+      { t: "nums", p: "③ 정적분을 \\(a\\)로 나타내세요.", show: "\\int_{-4}^{0}\\{x^{3}+(4-a)x^{2}-4ax\\}\\,dx=\\dfrac{(가)+(나)a}{3}",
+        full: "\\int_{-4}^{0}\\{x^{3}+(4-a)x^{2}-4ax\\}\\,dx=\\dfrac{64+32a}{3}",
+        f: [["\\text{(가)}", "64"], ["\\text{(나)}", "32"]], h: "\\(\\left[\\tfrac14x^{4}+\\tfrac{4-a}{3}x^{3}-2ax^{2}\\right]_{-4}^{0}=0-\\left(64-\\tfrac{64(4-a)}{3}-32a\\right)\\)", ask: ASK_SUB },
+      { t: "nums", p: "④ \\(a\\)의 값을 구하세요.", show: "\\dfrac{64+32a}{3}=0", f: [["a", "-2", traps("-2", [["2", "calc", "\\(32a=-64\\)입니다. 문제에서 \\(-4<a<0\\)입니다."]])]], h: "\\(32a=-64\\)", ask: "양변에 3을 곱해 보세요." }
+    ] };
+  var U15 = { id: "U15", pts: 10, road: "대단원 15", short: "두 부분 넓이 같을 때 a",
+    text: "곡선 " + m("y=x^{3}-(a+2)x^{2}+2ax") + "와 " + m("x") + "축으로 둘러싸인 도형의 두 부분의 넓이가 서로 같을 때, 상수 " + m("a") + "의 값을 구하시오. (단, " + m("0<a<2") + ") <small>(대단원 15)</small>",
+    steps: [
+      { t: "choice", p: "① \\(x^{3}-(a+2)x^{2}+2ax\\)를 인수분해한 것은?",
+        o: ["x(x-a)(x-2)", "x(x+a)(x-2)", "x(x-a)(x+2)", "(x-a)(x-2)"],
+        w: [null, "전개하면 \\(x^{2}\\)의 계수가 \\(a-2\\)가 됩니다.", "전개하면 \\(x^{2}\\)의 계수가 \\(2-a\\)가 됩니다.", "\\(x\\)로 먼저 묶을 수 있습니다. 삼차식입니다."],
+        tg: [null, "calc", "calc", "calc"], h: "\\(x\\{x^{2}-(a+2)x+2a\\}=x(x-a)(x-2)\\)", ask: "먼저 \\(x\\)로 묶어 보세요." },
+      { t: "choice", p: "② 두 부분의 넓이가 같다는 것을 식으로 나타내면? (교점 \\(0<a<2\\))",
+        o: ["\\int_{0}^{2}f(x)\\,dx=0", "\\int_{0}^{a}f(x)\\,dx=0", "\\int_{0}^{2}|f(x)|\\,dx=0", "\\int_{a}^{2}f(x)\\,dx=0"],
+        w: [null, "\\(\\int_{0}^{a}\\)는 한 부분의 넓이뿐입니다.", "절댓값을 씌우면 두 넓이를 더한 것이라 0이 될 수 없습니다.", "\\(\\int_{a}^{2}\\)는 한 부분의 넓이뿐입니다."],
+        tg: [null, "zero", "zero", "zero"], h: "\\(\\int_{0}^{2}f(x)\\,dx=(\\text{위쪽 넓이})-(\\text{아래쪽 넓이})=0\\)", ask: ASK_ZERO },
+      { t: "nums", p: "③ 정적분을 \\(a\\)로 나타내세요.", show: "\\left[\\tfrac{1}{4}x^{4}-\\tfrac{a+2}{3}x^{3}+ax^{2}\\right]_{0}^{2}=(가)+(나)a",
+        full: "\\left[\\tfrac{1}{4}x^{4}-\\tfrac{a+2}{3}x^{3}+ax^{2}\\right]_{0}^{2}=-\\tfrac{4}{3}+\\tfrac{4}{3}a",
+        f: [["\\text{(가)}", "-4/3"], ["\\text{(나)}", "4/3"]], h: "\\(4-\\tfrac{8(a+2)}{3}+4a=4-\\tfrac{16}{3}-\\tfrac{8}{3}a+4a\\)", ask: ASK_SUB },
+      { t: "nums", p: "④ \\(a\\)의 값을 구하세요.", show: "-\\tfrac{4}{3}+\\tfrac{4}{3}a=0", f: [["a", "1"]], h: "\\(\\tfrac43a=\\tfrac43\\)", ask: "\\(a\\)가 있는 항만 남기고 이항해 보세요." }
+    ] };
+
+  /* ───────── 2차시 7단계: 속도로 위치 구하기 ───────── */
+  var T17 = { id: "T17", pts: 10, road: "교과서 17", short: "열기구 30분 뒤 높이",
+    text: "수평인 지면에 정지해 있던 열기구가 지면과 수직 방향으로 출발한 지 " + m("t") + "분 후의 속도를 " + m("v(t)") + " m/min이라 할 때, " +
+      D("v(t)=\\begin{cases}t & (0\\le t\\le20)\\\\ 80-3t & (20\\le t\\le40)\\end{cases}") + " 라고 한다. 이 열기구가 출발한 지 30분 후의 지면으로부터의 높이를 구하시오. (단, 열기구는 지면과 수직 방향으로만 움직인다.) <small>(교과서 17)</small>",
+    steps: [
+      { t: "choice", p: "① 30분 후의 지면으로부터의 높이를 구하는 식은?",
+        o: ["T:위치이므로 \\(0+\\int_{0}^{30}v(t)\\,dt\\)", "T:움직인 거리이므로 \\(\\int_{0}^{30}|v(t)|\\,dt\\)", "T:\\(v(30)\\)", "T:\\(\\int_{20}^{30}v(t)\\,dt\\)"],
+        w: [null, "올라갔다가 내려온 만큼은 높이에서 빠집니다. 높이는 위치입니다.", "\\(v(30)\\)은 그 순간의 속도입니다.", "처음 20분 동안 올라간 높이도 더해야 합니다."],
+        tg: [null, "dist", "dist", "calc"], h: "높이 = 처음 위치(지면 0) + 위치의 변화량", ask: ASK_DIST },
+      { t: "nums", p: "② 처음 20분 동안의 위치의 변화량을 구하세요.", f: [["\\int_{0}^{20}t\\,dt", "200", traps("200", [["400", "half", "\\(\\tfrac{1}{2}t^{2}\\)의 \\(\\tfrac12\\)을 빠뜨렸습니다."]])]], h: "\\(\\left[\\tfrac12t^{2}\\right]_{0}^{20}\\)", ask: ASK_SUB },
+      { t: "nums", p: "③ 20분부터 30분까지의 위치의 변화량을 구하세요.", show: "\\int_{20}^{30}(80-3t)\\,dt=\\left[80t-\\tfrac{3}{2}t^{2}\\right]_{20}^{30}",
+        f: [["\\int_{20}^{30}(80-3t)\\,dt", "50", traps("50", [["250/3", "dist", "구간을 나누어 절댓값으로 더하면 움직인 거리입니다. 높이(위치)는 부호를 그대로 둡니다."]])]],
+        h: "\\((2400-1350)-(1600-600)=1050-1000\\)", ask: ASK_SUB },
+      { t: "nums", p: "④ 30분 후의 높이(m)를 구하세요.", f: [["\\text{높이}", "250", traps("250", [["850/3", "dist", "움직인 거리를 구했습니다. 높이는 위치입니다."], ["50", "calc", "처음 20분 동안 올라간 200 m도 더합니다."]])]], h: "\\(0+200+50\\)", ask: ASK_DIST }
+    ] };
+  var U17 = { id: "U17", pts: 10, road: "대단원 17", short: "다시 원점으로 오는 시각",
+    text: "원점을 출발하여 수직선 위를 움직이는 점 P의 시각 " + m("t") + "에서의 속도가 " + m("v(t)=-3t^{2}+12t") + "일 때, 점 P가 다시 원점으로 되돌아올 때까지 걸리는 시간을 구하시오. <small>(대단원 17)</small>",
+    steps: [
+      { t: "choice", p: "① 시각 \\(t=a\\)에 다시 원점에 온다는 것을 식으로 나타내면?",
+        o: ["\\int_{0}^{a}v(t)\\,dt=0", "v(a)=0", "\\int_{0}^{a}|v(t)|\\,dt=0", "v'(a)=0"],
+        w: [null, "속도가 0인 것은 멈춘(방향을 바꾸는) 순간입니다. 원점에 돌아온 것과는 다릅니다.", "움직인 거리는 움직이는 동안 계속 늘어나 0이 될 수 없습니다.", "가속도가 0인 순간입니다."],
+        tg: [null, "stop", "dist", "calc"], h: "원점 출발이므로 위치 \\(=0+\\int_{0}^{a}v(t)\\,dt=0\\)", ask: "원점에 다시 왔다면 위치는 얼마인가요?" },
+      { t: "choice", p: "② \\(\\int_{0}^{a}(-3t^{2}+12t)\\,dt\\)를 \\(a\\)로 나타내면?",
+        o: ["-a^{3}+6a^{2}", "-6a+12", "-3a^{3}+12a^{2}", "-a^{3}+12a^{2}"],
+        w: [null, "이것은 미분한 결과입니다.", "차수만 올리고, 올린 차수로 나누지 않았습니다.", "\\(12t\\)를 적분하면 \\(6t^{2}\\)입니다."],
+        tg: [null, "calc", "calc", "calc"], h: "\\(\\left[-t^{3}+6t^{2}\\right]_{0}^{a}\\)", ask: "고른 식을 미분하면 \\(v(a)\\)가 나오나요?" },
+      { t: "nums", p: "③ 걸리는 시간 \\(a\\)를 구하세요. (\\(a>0\\))", show: "-a^{3}+6a^{2}=-a^{2}(a-6)=0",
+        f: [["a", "6", traps("6", [["4", "stop", "\\(t=4\\)는 속도가 0인 순간(방향을 바꾸는 순간)입니다."], ["0", "calc", "출발한 순간이 아니라 다시 돌아오는 순간입니다."]])]],
+        h: "\\(a\\ne0\\)이므로 \\(a-6=0\\)", ask: "\\(a=0\\)은 출발한 순간입니다." }
+    ] };
+  var U20 = { id: "U20", pts: 10, road: "대단원 20", short: "두 점이 다시 만나는 시각",
+    text: "원점을 동시에 출발하여 수직선 위를 움직이는 두 점 P와 Q의 시각 " + m("t") + "에서의 속도를 각각 " + m("v_{1}(t),\\ v_{2}(t)") + "라 할 때, " + m("v_{1}(t)=3t^{2}-8t+4") + ", " + m("v_{2}(t)=13-8t") + "라고 한다. 이때 두 점 P와 Q가 출발한 후 다시 만나는 시각을 구하시오. <small>(대단원 20)</small>",
+    steps: [
+      { t: "choice", p: "① 두 점이 만난다는 것은?",
+        o: ["T:두 점의 위치가 같다", "T:두 점의 속도가 같다", "T:두 점이 움직인 거리가 같다", "T:두 점의 속도가 모두 0이다"],
+        w: [null, "속도가 같으면 같은 빠르기로 움직일 뿐, 같은 곳에 있는 것은 아닙니다.", "움직인 거리가 같아도 방향이 다르면 다른 곳에 있습니다.", "멈춘 것과 만나는 것은 다릅니다."],
+        tg: [null, "meet", "meet", "meet"], h: "같은 시각에 같은 위치", ask: "‘만난다’는 같은 시각에 같은 곳에 있다는 뜻입니다." },
+      { t: "choice", p: "② 시각 \\(t\\)에서 점 P의 위치는? (원점 출발)",
+        o: ["t^{3}-4t^{2}+4t", "6t-8", "3t^{3}-8t^{2}+4t", "t^{3}-8t^{2}+4t"],
+        w: [null, "이것은 미분한 결과입니다.", "차수만 올리고, 올린 차수로 나누지 않았습니다.", "\\(-8t\\)를 적분하면 \\(-4t^{2}\\)입니다."],
+        tg: [null, "calc", "calc", "calc"], h: "\\(0+\\int_{0}^{t}(3s^{2}-8s+4)\\,ds\\)", ask: "고른 식을 미분하면 \\(v_{1}(t)\\)가 나오나요?" },
+      { t: "choice", p: "③ 시각 \\(t\\)에서 점 Q의 위치는? (원점 출발)",
+        o: ["13t-4t^{2}", "-8", "13t-8t^{2}", "13-4t^{2}"],
+        w: [null, "이것은 미분한 결과입니다.", "\\(-8t\\)를 적분하면 \\(-4t^{2}\\)입니다.", "13을 적분하면 \\(13t\\)입니다."],
+        tg: [null, "calc", "calc", "calc"], h: "\\(\\int_{0}^{t}(13-8s)\\,ds\\)", ask: "고른 식을 미분하면 \\(v_{2}(t)\\)가 나오나요?" },
+      { t: "nums", p: "④ 다시 만나는 시각을 구하세요.", show: "t^{3}-4t^{2}+4t=13t-4t^{2}\\ \\Rightarrow\\ t(t+3)(t-3)=0",
+        f: [["t", "3", traps("3", [["-3", "calc", "시각은 출발한 뒤이므로 양수입니다."], ["0", "calc", "\\(t=0\\)은 함께 출발한 순간입니다."]])]], h: "\\(t^{3}-9t=0\\)", ask: "출발한 뒤(\\(t>0\\))의 해만 남기세요." }
+    ] };
+
+  /* ───────── 2차시 8단계: 움직인 거리 ───────── */
+  var T15 = { id: "T15", pts: 10, road: "교과서 15", short: "제동한 버스",
+    text: "직선 도로 위를 18 m/s의 속도로 달리는 어떤 버스가 제동한 지 " + m("t") + "초 후의 속도를 " + m("v(t)") + " m/s라 할 때, " + m("v(t)=18-0.9t") + "라고 한다. 이 버스가 제동 후 정지할 때까지 움직인 거리를 구하시오. <small>(교과서 15)</small>",
+    steps: [
+      { t: "nums", p: "① 버스가 정지하는 시각 \\(t\\)를 구하세요.", show: "18-0.9t=0", f: [["t", "20"]], h: "\\(0.9t=18\\)", ask: "정지한다는 것은 속도가 0이라는 뜻입니다." },
+      { t: "choice", p: "② \\(0\\le t\\le20\\)에서 움직인 거리를 구할 때 구간을 나누어야 할까요?",
+        o: ["T:\\(v(t)\\ge0\\)이므로 나누지 않고 \\(\\int_{0}^{20}v(t)\\,dt\\)", "T:\\(t=10\\)에서 나누어야 한다", "T:\\(v(t)\\le0\\)이므로 \\(-\\)를 붙인다", "T:움직인 거리는 \\(v(20)\\)이다"],
+        w: [null, "속도가 0이 되는 곳에서만 나눕니다. \\(t=10\\)일 때 속도는 9입니다.", "\\(t=0\\)일 때 속도는 18로 양수입니다.", "\\(v(20)\\)은 멈춘 순간의 속도 0입니다."],
+        tg: [null, "stop", "sign", "dist"], h: "\\(0\\le t\\le20\\)에서 \\(18-0.9t\\ge0\\)", ask: "구간 안에서 속도의 부호가 바뀌나요?" },
+      { t: "nums", p: "③ 움직인 거리를 구하세요.", show: "\\int_{0}^{20}(18-0.9t)\\,dt=\\left[18t-0.45t^{2}\\right]_{0}^{20}=(가)-(나)=(다)",
+        full: "\\left[18t-0.45t^{2}\\right]_{0}^{20}=360-180=180",
+        f: [["\\text{(가)}", "360"], ["\\text{(나)}", "180"], ["\\text{(다)}", "180", traps("180", [["360", "half", "\\(0.9t\\)를 적분하면 \\(0.45t^{2}\\)입니다."]])]],
+        h: "\\(18\\times20=360\\), \\(0.45\\times400=180\\)", ask: "그래프로 보면 밑변 20, 높이 18인 삼각형의 넓이입니다." }
+    ] };
+  var U24 = { id: "U24", pts: 10, road: "대단원 24", short: "쏘아 올린 물체",
+    text: "지면으로부터 35 m의 높이에서 30 m/s의 속도로 지면과 수직으로 쏘아 올린 물체의 " + m("t") + "초 후의 속도가 " + m("v(t)=30-10t") + " (m/s)일 때, 이 물체가 지면에 떨어질 때까지 움직인 거리를 구하시오. (단, " + m("0\\le t\\le7") + ") <small>(대단원 24)</small>",
+    steps: [
+      { t: "nums", p: "① 물체가 가장 높이 올라가 방향을 바꾸는 시각을 구하세요.", show: "30-10t=0", f: [["t", "3"]], h: "\\(10t=30\\)", ask: "가장 높은 곳에서 속도는 얼마인가요?" },
+      { t: "choice", p: "② 움직인 거리를 구하는 식은?",
+        o: ["\\int_{0}^{3}(30-10t)\\,dt+\\int_{3}^{7}(10t-30)\\,dt", "\\int_{0}^{7}(30-10t)\\,dt", "\\int_{0}^{3}(30-10t)\\,dt-\\int_{3}^{7}(10t-30)\\,dt", "\\int_{3}^{7}(10t-30)\\,dt"],
+        w: [null, "이것은 위치의 변화량입니다. 내려온 거리가 빠집니다.", "내려온 거리도 움직인 거리이므로 더합니다.", "올라간 거리도 더합니다."],
+        tg: [null, "dist", "dist", "split"], h: "\\(t=3\\)에서 나누고, 속도가 음수인 구간은 \\(-\\)를 붙여 양수로", ask: ASK_DIST },
+      { t: "nums", p: "③ 올라간 거리, 내려온 거리, 움직인 거리를 구하세요.",
+        f: [["\\int_{0}^{3}(30-10t)\\,dt", "45"], ["\\int_{3}^{7}(10t-30)\\,dt", "80"], ["\\text{움직인 거리}", "125", traps("125", [["-35", "dist", "위치의 변화량을 구했습니다. 움직인 거리는 모두 양수로 더합니다."], ["35", "dist", "올라간 거리와 내려온 거리를 더합니다."]])]],
+        h: "\\(\\left[30t-5t^{2}\\right]_{0}^{3}=45\\), \\(\\left[5t^{2}-30t\\right]_{3}^{7}=35-(-45)=80\\)", ask: ASK_SUB }
+    ] };
+  var U19 = { id: "U19", pts: 10, road: "대단원 19", short: "a 를 구한 뒤 거리",
+    text: "원점을 출발하여 수직선 위를 움직이는 점 P의 시각 " + m("t") + "에서의 속도가 " + m("v(t)=-3t^{2}+at") + "이다. 시각 " + m("t=4") + "에서 점 P의 위치가 " + m("-16") + "일 때, 출발한 후 " + m("t=4") + "까지 점 P가 움직인 거리를 구하시오. (단, " + m("a") + "는 상수) <small>(대단원 19)</small>",
+    steps: [
+      { t: "nums", p: "① 시각 \\(t=4\\)에서의 위치로 \\(a\\)를 구하세요.", show: "\\int_{0}^{4}(-3t^{2}+at)\\,dt=-64+(가)a=-16",
+        full: "\\int_{0}^{4}(-3t^{2}+at)\\,dt=-64+8a=-16",
+        f: [["\\text{(가)}", "8"], ["a", "6"]], h: "\\(\\left[-t^{3}+\\tfrac{a}{2}t^{2}\\right]_{0}^{4}=-64+8a\\)", ask: ASK_SUB },
+      { t: "nums", p: "② \\(v(t)=-3t^{2}+6t=-3t(t-2)\\)가 0이 되는 시각을 구하세요. (\\(0<t<4\\))", f: [["t", "2"]], h: "\\(t=0\\) 또는 \\(t=2\\)", ask: "출발 뒤 속도가 0이 되는 순간이 방향을 바꾸는 순간입니다." },
+      { t: "nums", p: "③ 구간을 나누어 움직인 거리를 구하세요.",
+        f: [["\\int_{0}^{2}v(t)\\,dt", "4"], ["\\int_{2}^{4}|v(t)|\\,dt", "20", traps("20", [["-20", "sign", "속도가 음수인 구간은 \\(-\\)를 붙여 양수로 만듭니다."]])],
+          ["\\text{움직인 거리}", "24", traps("24", [["-16", "dist", "위치의 변화량을 구했습니다."], ["16", "dist", "두 구간의 넓이를 모두 더합니다."]])]],
+        h: "\\(\\left[-t^{3}+3t^{2}\\right]_{0}^{2}=4\\), \\(\\left[t^{3}-3t^{2}\\right]_{2}^{4}=16-(-4)=20\\)", ask: ASK_DIST }
+    ] };
+  var T16 = { id: "T16", pts: 10, road: "교과서 16", short: "v 그래프, 2초~9초 거리",
+    text: "원점을 출발하여 수직선 위를 움직이는 점 P의 시각 " + m("t") + "에서의 속도 " + m("v(t)") + "의 그래프가 아래 그림과 같다. 시각 " + m("t=6") + "에서 점 P의 위치가 " + m("-9") + "일 때, 시각 " + m("t=2") + "에서 " + m("t=9") + "까지 점 P가 움직인 거리를 구하시오. (단, " + m("0\\le t\\le9") + ") <small>(교과서 16, 서술형)</small>",
+    fig: { plot: F16 },
+    steps: [
+      { t: "nums", p: "① \\(t=0\\)부터 \\(t=6\\)까지는 \\(t\\)축 아래쪽의 사다리꼴입니다. \\(a\\)를 구하세요.", show: "\\int_{0}^{6}v(t)\\,dt=-\\tfrac{1}{2}\\times(3+6)\\times a=-9",
+        f: [["a", "2", traps("2", [["1", "half", "사다리꼴의 넓이에서 \\(\\tfrac12\\)을 빠뜨렸습니다."], ["-2", "sign", "그림에서 \\(a\\)는 양수입니다."]])]], h: "\\(\\tfrac{9}{2}a=9\\)", ask: "사다리꼴의 넓이 = \\(\\tfrac12\\times\\)(윗변 + 아랫변)\\(\\times\\)높이" },
+      { t: "choice", p: "② 시각 \\(t=2\\)에서 \\(t=9\\)까지 움직인 거리를 나타내는 것은?",
+        o: ["\\int_{2}^{9}|v(t)|\\,dt", "\\int_{2}^{9}v(t)\\,dt", "x(9)-x(2)", "|x(9)|"],
+        w: [null, "이것은 위치의 변화량입니다.", "이것은 위치의 변화량입니다.", "이것은 \\(t=9\\)의 위치와 원점 사이의 거리입니다."],
+        tg: [null, "dist", "dist", "dist"], h: "움직인 거리는 속도의 절댓값을 정적분합니다.", ask: ASK_DIST },
+      { t: "nums", p: "③ \\(a=2\\)입니다. 구간별 넓이(양수)를 구하세요.",
+        f: [["t=2\\sim6", "7", traps("7", [["14", "half", "사다리꼴의 넓이에서 \\(\\tfrac12\\)을 빠뜨렸습니다."]])], ["t=6\\sim8", "2", traps("2", [["4", "half", "삼각형의 넓이에서 \\(\\tfrac12\\)을 빠뜨렸습니다."]])], ["t=8\\sim9", "1"]],
+        h: "\\(\\tfrac12\\times(3+4)\\times2=7\\), \\(\\tfrac12\\times2\\times2=2\\), \\(\\tfrac12\\times1\\times2=1\\)", ask: "그래프가 \\(t\\)축과 만나는 \\(t=6,\\ 8\\)에서 나누어 도형의 넓이를 구하세요." },
+      { t: "nums", p: "④ 움직인 거리를 구하세요.", f: [["\\int_{2}^{9}|v(t)|\\,dt", "10", traps("10", [["-6", "dist", "위치의 변화량(\\(-7+2-1\\))을 구했습니다."], ["6", "dist", "넓이는 모두 더합니다."]])]], h: "\\(7+2+1\\)", ask: ASK_DIST }
+    ] };
+  var U18 = { id: "U18", pts: 10, road: "대단원 18", short: "v 그래프, 가장 먼 위치와 거리",
+    text: "원점을 출발하여 수직선 위를 움직이는 점 P의 시각 " + m("t") + "에서의 속도 " + m("v(t)") + "의 그래프가 아래 그림과 같을 때, 다음을 구하시오. (단, " + m("0\\le t\\le6") + ")<br>(1) 점 P가 원점에서 가장 멀리 떨어져 있을 때의 시각과 위치<br>(2) 시각 " + m("t=0") + "에서 " + m("t=5") + "까지 점 P가 움직인 거리 <small>(대단원 18)</small>",
+    fig: { plot: FU18 },
+    steps: [
+      { t: "choice", p: "① 점 P가 원점에서 가장 멀리 떨어져 있을 때는?",
+        o: ["T:\\(t=4\\) (속도가 양수에서 음수로 바뀌는 순간)", "T:\\(t=3\\) (속도가 가장 큰 순간)", "T:\\(t=6\\) (마지막 순간)", "T:\\(t=1\\)"],
+        w: [null, "\\(t=3\\) 뒤에도 속도가 양수라 계속 앞으로 갑니다.", "\\(t=4\\) 뒤에는 속도가 음수라 원점 쪽으로 돌아옵니다.", "\\(t=1\\) 뒤에도 계속 앞으로 갑니다."],
+        tg: [null, "stop", "stop", "stop"], h: "앞으로 가다가 방향을 바꾸는 순간(속도 0)에 가장 멉니다.", ask: "속도가 양수인 동안은 계속 멀어집니다. 언제 돌아오기 시작하나요?" },
+      { t: "nums", p: "② 그때의 위치를 구하세요.", show: "\\tfrac12\\times1\\times1+\\tfrac12\\times(1+2)\\times2+\\tfrac12\\times1\\times2=(가)",
+        f: [["x(4)", "9/2", traps("9/2", [["9", "half", "삼각형·사다리꼴의 넓이에서 \\(\\tfrac12\\)을 빠뜨렸습니다."]])]], h: "\\(\\tfrac12+3+1\\)", ask: "\\(t=0\\)부터 \\(t=4\\)까지 그래프 아래 넓이를 세 조각으로 나누어 더하세요." },
+      { t: "nums", p: "③ \\(t=4\\)부터 \\(t=5\\)까지 아래쪽 넓이를 구하세요. (\\(v(5)=-\\tfrac12\\))",
+        f: [["\\int_{4}^{5}|v(t)|\\,dt", "1/4", traps("1/4", [["1/2", "half", "삼각형의 넓이에서 \\(\\tfrac12\\)을 빠뜨렸습니다."], ["-1/4", "sign", "넓이는 양수로 씁니다."]])]], h: "\\(\\tfrac12\\times1\\times\\tfrac12\\)", ask: "밑변 1, 높이 \\(\\tfrac12\\)인 삼각형입니다." },
+      { t: "nums", p: "④ \\(t=0\\)부터 \\(t=5\\)까지 움직인 거리를 구하세요.",
+        f: [["\\int_{0}^{5}|v(t)|\\,dt", "19/4", traps("19/4", [["17/4", "dist", "위치의 변화량을 구했습니다. 움직인 거리는 모두 더합니다."]])]], h: "\\(\\tfrac92+\\tfrac14\\)", ask: ASK_DIST }
+    ] };
+
+  window.CAMPS = [
+    { key: "A", ses: 1, name: "1단계", topic: "곡선과 x축 사이의 넓이", tip: "x축과 만나는 점에서 나누고, x축 아래쪽은 −를 붙여 양수로 더한다",
+      ex: "S=\\int_{a}^{b}|f(x)|\\,dx", tiers: [{ label: "확인 문제", ids: ["T06", "T07"] }], probs: [T06, T07] },
+    { key: "B", ses: 1, name: "2단계", topic: "두 포물선 사이의 넓이", tip: "두 식을 뺀 것이 이차식이면 넓이는 |a|(β−α)³ ÷ 6",
+      ex: "\\int_{\\alpha}^{\\beta}|a(x-\\alpha)(x-\\beta)|\\,dx=\\frac{|a|(\\beta-\\alpha)^{3}}{6}", tiers: [{ label: "확인 문제", ids: ["T11", "T12"] }], probs: [T11, T12] },
+    { key: "C", ses: 1, name: "3단계", topic: "중근을 가진 삼차함수", tip: "a(x−α)(x−β)² 꼴이면 넓이는 |a|(β−α)⁴ ÷ 12",
+      ex: "\\int_{\\alpha}^{\\beta}|a(x-\\alpha)(x-\\beta)^{2}|\\,dx=\\frac{|a|(\\beta-\\alpha)^{4}}{12}", tiers: [{ label: "확인 문제", ids: ["T08", "T10", "U14"] }], probs: [T08, T10, U14] },
+    { key: "D", ses: 1, name: "4단계", topic: "두 곡선 사이의 넓이 — 한 단계 더", tip: "넓이 = ∫(위 − 아래). 역함수는 y=x에 대한 대칭, 최솟값은 산술·기하 평균",
+      ex: "S=\\int_{a}^{b}\\{f(x)-g(x)\\}\\,dx,\\quad a+b\\ge2\\sqrt{ab}", tiers: [{ label: "도전 문제", ids: ["T14", "U16", "U23"] }], probs: [T14, U16, U23] },
+    { key: "E", ses: 2, name: "5단계", topic: "구간을 나누는 넓이", tip: "위아래가 바뀌는 교점에서 구간을 나누고, 구간마다 (위) − (아래)",
+      ex: "S=\\int_{a}^{b}|f(x)-g(x)|\\,dx", tiers: [{ label: "확인 문제", ids: ["T09", "U13"] }], probs: [T09, U13] },
+    { key: "F", ses: 2, name: "6단계", topic: "두 넓이가 같을 때", tip: "위쪽 넓이 = 아래쪽 넓이 ⇔ 정적분 = 0",
+      ex: "S_{1}=S_{2}\\ \\Leftrightarrow\\ \\int_{a}^{b}\\{f(x)-g(x)\\}\\,dx=S_{1}-S_{2}=0", tiers: [{ label: "확인 문제", ids: ["T13", "U15"] }], probs: [T13, U15] },
+    { key: "G", ses: 2, name: "7단계", topic: "속도로 위치 구하기", tip: "위치 = 처음 위치 + ∫v(t)dt (부호를 그대로)",
+      ex: "x(t)=x(0)+\\int_{0}^{t}v(s)\\,ds", tiers: [{ label: "확인 문제", ids: ["T17", "U17", "U20"] }], probs: [T17, U17, U20] },
+    { key: "H", ses: 2, name: "8단계", topic: "움직인 거리", tip: "속도가 0인 시각에서 나누고, 넓이를 모두 양수로 더한다",
+      ex: "\\text{움직인 거리}=\\int_{a}^{b}|v(t)|\\,dt", tiers: [{ label: "식으로 구하기", ids: ["T15", "U24", "U19"] }, { label: "그래프로 구하기", ids: ["T16", "U18"] }], probs: [T15, U24, U19, T16, U18] }
+  ];
+
+  /* ───────── 개념 설명(단계마다 문제 전에 넘겨 본다) ───────── */
+  var sq = function (x) { return x * x; };
+  window.LEARN = {
+    A: [
+      { h: "x축 위쪽이면 그대로", body: "<p>곡선 " + m("y=f(x)") + "가 " + m("x") + "축 <b>위쪽</b>에 있으면 정적분이 바로 넓이입니다.</p>" +
+        fig({ x: [-3, 3], y: [-1, 5], h: 200, aria: "y=4−x² 와 x축 사이가 색칠된 그림", fills: [{ top: function (x) { return 4 - x * x; }, a: -2, b: 2, c: 0, lab: "S", at: [0, 1.4] }], fns: [{ f: function (x) { return 4 - x * x; }, c: 0, lab: "y=4−x²", at: [1.4, 3.6] }], xt: [[-2, "−2"], [2, "2"]] }) +
+        "<div class=\"big\">" + D("S=\\int_{-2}^{2}(4-x^{2})\\,dx=\\frac{32}{3}") + "</div>" },
+      { h: "x축 아래쪽이면 −를 붙여서", body: "<p>곡선이 " + m("x") + "축 <b>아래쪽</b>에 있으면 정적분은 <b>음수</b>가 나옵니다. 넓이는 양수이므로 " + m("-") + "를 붙입니다.</p>" +
+        fig({ x: [-3, 3], y: [-5, 1.5], h: 200, aria: "y=x²−4 와 x축 사이가 색칠된 그림", fills: [{ top: 0, bot: function (x) { return x * x - 4; }, a: -2, b: 2, c: 1, lab: "S", at: [0, -1.6] }], fns: [{ f: function (x) { return x * x - 4; }, c: 1, lab: "y=x²−4", at: [1.5, -3.6] }], xt: [[-2, "−2", 1], [2, "2", 1]] }) +
+        "<div class=\"big\">" + D("S=\\int_{-2}^{2}\\{-(x^{2}-4)\\}\\,dx=\\int_{-2}^{2}|x^{2}-4|\\,dx") + "</div>" },
+      { h: "위아래가 섞이면 나눈다", body: "<ol class=\"how3\"><li><b>교점 찾기</b>: " + m("f(x)=0") + "인 " + m("x") + "</li><li><b>부호 확인</b>: 구간마다 수 하나를 넣어 본다</li><li><b>나누어 더하기</b>: 아래쪽 구간은 " + m("-") + "를 붙여 양수로</li></ol>" +
+        fig({ x: [-2.6, 2.6], y: [-2.2, 2.2], h: 200, aria: "y=x³−3x 의 x축 위쪽 넓이와 아래쪽 넓이", fills: [{ top: function (x) { return x * x * x - 3 * x; }, a: -Math.sqrt(3), b: 0, c: 0 }, { top: 0, bot: function (x) { return x * x * x - 3 * x; }, a: 0, b: Math.sqrt(3), c: 1 }], fns: [{ f: function (x) { return x * x * x - 3 * x; }, c: 0, lab: "y=f(x)", at: [1.75, 1.6] }] }) +
+        "<div class=\"big\">" + D("S=\\int_{a}^{b}|f(x)|\\,dx") + "</div><p class=\"aside\">곡선이 대칭이면 한쪽 넓이의 2배로 계산하면 편합니다.</p>" }
+    ],
+    B: [
+      { h: "두 곡선 사이 = ∫(위 − 아래)", body: "<p>두 곡선 사이의 넓이는 <b>위에 있는 식에서 아래에 있는 식을 뺀 것</b>을 적분합니다. 위아래는 구간 가운데의 수를 넣어 확인합니다.</p>" +
+        fig({ x: [-2, 3], y: [-1, 5], h: 210, aria: "y=x+2 와 y=x² 사이가 색칠된 그림", fills: [{ top: function (x) { return x + 2; }, bot: sq, a: -1, b: 2, c: 2 }], fns: [{ f: sq, c: 0, lab: "y=x²", at: [-1.9, 3.8] }, { f: function (x) { return x + 2; }, c: 1, lab: "y=x+2", at: [2.1, 4.6], anchor: "end" }], xt: [[-1, "−1"], [2, "2"]] }) +
+        "<div class=\"big\">" + D("S=\\int_{-1}^{2}\\{(x+2)-x^{2}\\}\\,dx=\\frac{9}{2}") + "</div>" },
+      { h: "포물선 넓이 공식", body: "<p>두 식을 뺀 것이 <b>이차식</b> " + m("a(x-\\alpha)(x-\\beta)") + "이면 적분하지 않고 공식으로 구할 수 있습니다.</p>" +
+        "<div class=\"big\">" + D("S=\\frac{|a|(\\beta-\\alpha)^{3}}{6}") + "</div>" +
+        "<table class=\"cmp\"><tr><th>예</th><td>" + m("(x+2)-x^{2}=-(x+1)(x-2)") + "<br>" + m("a=-1,\\ \\alpha=-1,\\ \\beta=2") + "<br>" + m("S=\\dfrac{1\\times3^{3}}{6}=\\dfrac{9}{2}") + "</td></tr></table>" +
+        "<p class=\"aside\">계수 " + m("a") + "에 <b>절댓값</b>을 씌우고, 꼭 곱합니다. 빠뜨리기 쉬운 곳입니다.</p>" }
+    ],
+    C: [
+      { h: "접할 때는 중근", body: "<p>곡선과 직선(또는 " + m("x") + "축)이 한 점에서 <b>접하면</b> 그 점이 <b>중근</b>이 됩니다. 두 식을 뺀 것이 " + m("a(x-\\alpha)(x-\\beta)^{2}") + " 꼴입니다.</p>" +
+        fig({ x: [-1.8, 1.8], y: [-0.6, 1.6], h: 190, aria: "y=(x+1)(x−1)² 과 x축 사이가 색칠된 그림, x=1에서 접한다", fills: [{ top: function (x) { return (x + 1) * (x - 1) * (x - 1); }, a: -1, b: 1, c: 0 }], fns: [{ f: function (x) { return (x + 1) * (x - 1) * (x - 1); }, a: -1.4, b: 1.7, c: 0, lab: "y=(x+1)(x−1)²", at: [-0.2, 1.4] }], xt: [[-1, "−1"], [1, "1"]] }) },
+      { h: "중근 삼차함수 넓이 공식", body: "<div class=\"big\">" + D("S=\\frac{|a|(\\beta-\\alpha)^{4}}{12}") + "</div>" +
+        "<table class=\"cmp\"><tr><th>이차식<br>" + m("a(x-\\alpha)(x-\\beta)") + "</th><td>" + m("\\dfrac{|a|(\\beta-\\alpha)^{3}}{6}") + " &nbsp;세제곱, 6</td></tr><tr><th>중근 삼차식<br>" + m("a(x-\\alpha)(x-\\beta)^{2}") + "</th><td>" + m("\\dfrac{|a|(\\beta-\\alpha)^{4}}{12}") + " &nbsp;네제곱, 12</td></tr></table>" +
+        "<p>예: " + m("y=(x+1)(x-1)^{2}") + "과 " + m("x") + "축 → " + m("S=\\dfrac{1\\times2^{4}}{12}=\\dfrac{4}{3}") + "</p>" }
+    ],
+    D: [
+      { h: "역함수: y=x 에 대한 대칭", body: "<p>함수와 그 역함수의 그래프는 <b>직선 " + m("y=x") + "에 대하여 대칭</b>입니다. 그래서 두 그래프 사이의 넓이는 직선 " + m("y=x") + "로 똑같이 둘로 나뉩니다.</p>" +
+        fig({ x: [-0.6, 7.2], y: [-0.6, 7.2], h: 230, aria: "y=f(x), y=g(x), y=x. f와 y=x 사이와 y=x와 g 사이가 서로 다른 색", fills: [{ top: fInv, bot: function (x) { return x; }, a: 1, b: 6, c: 0 }, { top: function (x) { return x; }, bot: gInv, a: 1, b: 6, c: 1 }], fns: [{ f: fInv, a: 1, b: 7, c: 0, lab: "y=f(x)", at: [1.2, 5.7] }, { f: gInv, a: 1, b: 6.35, c: 1, lab: "y=g(x)", at: [3.8, 1.0] }, { f: function (x) { return x; }, a: -0.4, b: 7, c: 2, lab: "y=x", at: [6.9, 6.2], anchor: "end" }] }) +
+        "<div class=\"big\">" + D("S=2\\int_{a}^{b}\\{f(x)-x\\}\\,dx") + "</div>" },
+      { h: "넓이를 접어서 옮기기", body: "<p>역함수 " + m("g") + " 아래의 넓이를 직선 " + m("y=x") + "로 접으면 " + m("f") + "와 " + m("y") + "축 사이의 넓이가 됩니다. 그래서 두 정적분을 더하면 <b>직사각형</b>이 될 때가 있습니다.</p>" +
+        "<div class=\"big\">" + D("\\int_{0}^{b}f(x)\\,dx+\\int_{f(0)}^{f(b)}g(x)\\,dx=b\\times f(b)") + "</div><p class=\"aside\">(단, " + m("f(0)\\ge0") + "이고 " + m("f") + "가 증가하는 함수일 때) 문제의 그림에서 직접 확인해 보세요.</p>" },
+      { h: "최솟값: 산술평균과 기하평균", body: "<p>넓이가 " + m("k") + "에 대한 식으로 나오면 최솟값을 구할 수 있습니다. " + m("A>0,\\ B>0") + "일 때</p>" +
+        "<div class=\"big\">" + D("A+B\\ge2\\sqrt{AB}") + "</div><p>등호는 " + m("A=B") + "일 때 성립합니다.</p><table class=\"cmp\"><tr><th>예</th><td>" + m("x+\\dfrac{1}{x}\\ge2\\sqrt{x\\times\\dfrac{1}{x}}=2") + " (" + m("x=1") + "일 때 최소)</td></tr></table>" }
+    ],
+    E: [
+      { h: "위아래가 바뀌면 나눈다", body: "<p>두 그래프의 위아래가 <b>교점에서 바뀌면</b>, 그 교점에서 구간을 나누어 구간마다 (위) − (아래)를 적분합니다.</p>" +
+        fig({ x: [-0.5, 2.5], y: [-0.5, 4.5], h: 210, aria: "y=x 와 y=x² 가 x=1에서 만나 위아래가 바뀐다", fills: [{ top: function (x) { return x; }, bot: sq, a: 0, b: 1, c: 0 }, { top: sq, bot: function (x) { return x; }, a: 1, b: 2, c: 1 }], fns: [{ f: sq, a: -0.5, b: 2.15, c: 0, lab: "y=x²", at: [1.6, 4.1], anchor: "end" }, { f: function (x) { return x; }, c: 1, lab: "y=x", at: [2.45, 2.05], anchor: "end" }], xt: [[1, "1"], [2, "2"]], guides: [[2, 0, 2, 4]] }) +
+        "<div class=\"big\">" + D("\\int_{0}^{2}|x^{2}-x|\\,dx=\\int_{0}^{1}(x-x^{2})\\,dx+\\int_{1}^{2}(x^{2}-x)\\,dx") + "</div>" },
+      { h: "절댓값 함수는 먼저 나눠 쓴다", body: "<p>식에 절댓값이 있으면, 절댓값 안이 0이 되는 곳에서 나누어 절댓값을 없앱니다.</p>" +
+        "<table class=\"cmp\"><tr><th>" + m("|x-3|") + "</th><td>" + m("x\\ge3") + "이면 " + m("x-3") + "<br>" + m("x<3") + "이면 " + m("3-x") + "</td></tr></table>" +
+        "<p class=\"aside\">나누지 않고 한 번에 적분하면 위아래가 바뀐 부분이 서로 지워져서 넓이가 작게(때로는 0으로) 나옵니다.</p>" }
+    ],
+    F: [
+      { h: "정적분 = 위쪽 넓이 − 아래쪽 넓이", body: "<p>정적분에서 " + m("x") + "축 위쪽 넓이는 <b>+</b>, 아래쪽 넓이는 <b>−</b>로 들어갑니다.</p>" +
+        fig({ x: [-0.4, 3.4], y: [-2.6, 2.6], h: 210, aria: "y=x(x−1.5)(x−3) 의 위쪽 넓이 S₁ 과 아래쪽 넓이 S₂", fills: [{ top: function (x) { return x * (x - 1.5) * (x - 3); }, a: 0, b: 1.5, c: 0, lab: "S₁", at: [0.75, 0.6] }, { top: 0, bot: function (x) { return x * (x - 1.5) * (x - 3); }, a: 1.5, b: 3, c: 1, lab: "S₂", at: [2.25, -0.95] }], fns: [{ f: function (x) { return x * (x - 1.5) * (x - 3); }, a: -0.3, b: 3.3, c: 0, lab: "y=f(x)", at: [3.3, 1.9], anchor: "end" }] }) +
+        "<div class=\"big\">" + D("\\int_{a}^{b}f(x)\\,dx=S_{1}-S_{2}") + "</div>" },
+      { h: "넓이가 같으면 정적분은 0", body: "<div class=\"big\">" + D("S_{1}=S_{2}\\ \\Leftrightarrow\\ \\int_{a}^{b}f(x)\\,dx=0") + "</div>" +
+        "<p>두 곡선 사이에서도 똑같습니다. " + m("f") + "가 위인 부분 " + m("S_{1}") + ", " + m("g") + "가 위인 부분 " + m("S_{2}") + "이면</p><div class=\"big\">" + D("\\int_{a}^{b}\\{f(x)-g(x)\\}\\,dx=S_{1}-S_{2}") + "</div>" +
+        "<p class=\"aside\">절댓값을 씌우면 " + m("S_{1}+S_{2}") + "가 되어 0이 될 수 없습니다. 이 단계에서는 절댓값을 씌우지 않습니다.</p>" }
+    ],
+    G: [
+      { h: "위치 = 처음 위치 + ∫v", body: "<p>속도를 정적분하면 <b>위치의 변화량</b>입니다. 여기에 처음 위치를 더하면 그 시각의 위치가 됩니다.</p>" +
+        "<div class=\"big\">" + D("x(t)=x(0)+\\int_{0}^{t}v(s)\\,ds") + "</div>" +
+        "<p>속도가 음수인 동안은 뒤로 간 것이므로 <b>부호를 그대로 두고</b> 적분합니다. 높이, 위치를 물으면 이 식입니다.</p>" },
+      { h: "만난다 · 다시 원점", body: "<table class=\"cmp\"><tr><th>다시 원점</th><td>원점 출발이면 " + m("\\int_{0}^{a}v(t)\\,dt=0") + "</td></tr><tr><th>두 점이 만난다</th><td>같은 시각에 <b>위치가 같다</b><br>" + m("x_{P}(t)=x_{Q}(t)") + "</td></tr></table>" +
+        "<p class=\"aside\">" + m("v(t)=0") + "은 멈춰서 방향을 바꾸는 순간입니다. ‘다시 원점’이나 ‘만난다’와는 다릅니다.</p>" }
+    ],
+    H: [
+      { h: "움직인 거리 = ∫|v|", body: "<p>뒤로 간 것도 움직인 것이므로 빼지 않고 <b>더합니다</b>.</p>" +
+        fig({ x: [-0.4, 4.6], y: [-4.8, 4.8], h: 200, xl: "t", yl: "v", aria: "v=4−2t 의 위쪽 넓이와 아래쪽 넓이", fills: [{ top: function (t) { return 4 - 2 * t; }, a: 0, b: 2, c: 0, lab: "4", at: [0.65, 1.2] }, { top: 0, bot: function (t) { return 4 - 2 * t; }, a: 2, b: 4, c: 1, lab: "4", at: [3.3, -1.3] }], fns: [{ f: function (t) { return 4 - 2 * t; }, a: 0, b: 4.2, c: 0, lab: "v=4−2t", at: [1.3, 3.5] }], xt: [[2, "2", 1], [4, "4"]] }) +
+        "<table class=\"cmp\"><tr><th>위치의 변화량</th><td>" + m("\\int_{0}^{4}v(t)\\,dt") + " = 4 <b>−</b> 4 = 0</td></tr><tr><th>움직인 거리</th><td>" + m("\\int_{0}^{4}|v(t)|\\,dt") + " = 4 <b>+</b> 4 = 8</td></tr></table>" },
+      { h: "움직인 거리 구하는 3단계", body: "<ol class=\"how3\"><li><b>멈춘 순간 찾기</b>: " + m("v(t)=0") + "인 시각</li><li><b>구간 나누기</b>: 그 시각에서 나눈다</li><li><b>모두 양수로 더하기</b>: 속도가 음수인 구간은 " + m("-") + "를 붙인다</li></ol>" +
+        "<p>그래프가 주어지면 삼각형·사다리꼴의 넓이로 구합니다. " + m("\\tfrac12") + "을 빠뜨리지 않도록 조심하세요.</p>" }
+    ]
+  };
+
+  /* ───────── 단계를 마치면 보여 주는 핵심 정리(full)와 마지막 확인에서 다시 묻는 빈칸(quiz) ─────────
+     blanks[i] = i번째 빈칸에서 정답으로 인정하는 입력 목록(공백·대소문자 무시) */
+  var GA = "\\boxed{\\text{(가)}}", NA = "\\boxed{\\text{(나)}}";
+  var MINUS = ["-", "−", "마이너스", "빼기", "음수"];
+  window.NOTES = {
+    A: { say: "곡선과 x축 사이의 넓이는 x축과 만나는 점에서 구간을 나누고, x축 아래쪽은 −를 붙여 양수로 더한다.",
+      full: ["곡선과 \\(x\\)축의 \\(\\boxed{\\text{교점}}\\)에서 구간을 나눈다.", "\\(x\\)축 아래쪽 부분은 정적분에 \\(\\boxed{-}\\)를 붙여 양수로 만든다."],
+      quiz: ["곡선과 \\(x\\)축의 \\(" + GA + "\\)에서 구간을 나눈다.", "\\(x\\)축 아래쪽 부분은 정적분에 \\(" + NA + "\\)를 붙여 양수로 만든다. (기호)"],
+      blanks: [["교점", "만나는점", "교점의x좌표"], MINUS] },
+    B: { say: "두 식을 뺀 것이 이차식 a(x−α)(x−β)이면 넓이는 |a|(β−α)³ ÷ 6이다.",
+      full: [D("S=\\frac{|a|(\\beta-\\alpha)^{\\boxed{3}}}{\\boxed{6}}") + " (두 식을 뺀 것이 이차식일 때)"],
+      quiz: [D("S=\\frac{|a|(\\beta-\\alpha)^{" + GA + "}}{" + NA + "}") + " (두 식을 뺀 것이 이차식일 때)"],
+      blanks: [["3", "세", "삼"], ["6", "육"]] },
+    C: { say: "a(x−α)(x−β)² 꼴(중근이 있는 삼차식)이면 넓이는 |a|(β−α)⁴ ÷ 12이다.",
+      full: [D("S=\\frac{|a|(\\beta-\\alpha)^{\\boxed{4}}}{\\boxed{12}}") + " (중근이 있는 삼차식일 때)"],
+      quiz: [D("S=\\frac{|a|(\\beta-\\alpha)^{" + GA + "}}{" + NA + "}") + " (중근이 있는 삼차식일 때)"],
+      blanks: [["4", "네", "사"], ["12", "십이"]] },
+    D: { say: "함수와 역함수의 그래프는 직선 y=x에 대하여 대칭이다. 양수 A, B에 대하여 A+B ≥ 2√(AB)이다.",
+      full: ["함수와 역함수의 그래프는 직선 \\(y=\\boxed{x}\\)에 대하여 대칭이다.", "\\(A>0,\\ B>0\\)이면 \\(A+B\\ge\\boxed{2}\\sqrt{AB}\\)"],
+      quiz: ["함수와 역함수의 그래프는 직선 \\(y=" + GA + "\\)에 대하여 대칭이다.", "\\(A>0,\\ B>0\\)이면 \\(A+B\\ge" + NA + "\\sqrt{AB}\\)"],
+      blanks: [["x"], ["2", "둘", "이"]] },
+    E: { say: "두 그래프의 위아래가 바뀌는 교점에서 구간을 나누고, 구간마다 (위) − (아래)를 적분한다.",
+      full: ["위아래가 바뀌는 \\(\\boxed{\\text{교점}}\\)에서 구간을 나눈다.", "구간마다 (위의 식) \\(\\boxed{-}\\) (아래의 식)을 적분한다."],
+      quiz: ["위아래가 바뀌는 \\(" + GA + "\\)에서 구간을 나눈다.", "구간마다 (위의 식) \\(" + NA + "\\) (아래의 식)을 적분한다. (기호)"],
+      blanks: [["교점", "만나는점", "교점의x좌표"], MINUS] },
+    F: { say: "정적분은 (위쪽 넓이) − (아래쪽 넓이)이다. 두 넓이가 같으면 정적분은 0이다.",
+      full: [D("\\int_{a}^{b}f(x)\\,dx=S_{1}\\boxed{-}S_{2}"), "\\(S_{1}=S_{2}\\)이면 정적분은 \\(\\boxed{0}\\)이다."],
+      quiz: [D("\\int_{a}^{b}f(x)\\,dx=S_{1}" + GA + "S_{2}") + " (기호)", "\\(S_{1}=S_{2}\\)이면 정적분은 \\(" + NA + "\\)이다."],
+      blanks: [MINUS, ["0", "영"]] },
+    G: { say: "위치는 처음 위치에 속도의 정적분(부호 그대로)을 더한 것이다. 두 점이 만나면 위치가 같다.",
+      full: [D("x(t)=x(0)\\boxed{+}\\int_{0}^{t}v(s)\\,ds"), "두 점이 만난다 ⇔ 두 점의 \\(\\boxed{\\text{위치}}\\)가 같다."],
+      quiz: [D("x(t)=x(0)" + GA + "\\int_{0}^{t}v(s)\\,ds") + " (기호)", "두 점이 만난다 ⇔ 두 점의 \\(" + NA + "\\)가 같다."],
+      blanks: [["+", "더하기", "플러스"], ["위치"]] },
+    H: { say: "움직인 거리는 속도의 절댓값을 정적분한 것이다. 속도가 0인 시각에서 구간을 나눈다.",
+      full: ["움직인 거리 = " + D("\\int_{a}^{b}|\\boxed{v(t)}|\\,dt"), "속도가 \\(\\boxed{0}\\)인 시각에서 구간을 나눈다."],
+      quiz: ["움직인 거리 = " + D("\\int_{a}^{b}|\\," + GA + "\\,|\\,dt"), "속도가 \\(" + NA + "\\)인 시각에서 구간을 나눈다."],
+      blanks: [["v(t)", "v", "속도"], ["0", "영"]] }
+  };
+})();
+
+</script>
+<script>
+(function () {
+  var CAMPS = window.CAMPS, NOTES = window.NOTES, LEARN = window.LEARN || {}, MIS = window.MIS || {}, KEY = "santa-integral-v1", MARK = "①②③④⑤⑥";
+  var API_URL = String(window.GAME_API_URL || "").trim();   /* config.js 에 적은 앱스크립트 웹 앱 주소 */
+  var HAS = /^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL);
+  var app = document.getElementById("app");
+  var BYID = {}, BYKEY = {};
+  CAMPS.forEach(function (c, ci) { BYKEY[c.key] = ci; c.probs.forEach(function (p, pi) { p.camp = ci; p.idx = pi; BYID[p.id] = p; }); });
+  /* 차시: 단계마다 ses(1 또는 2). 차시 안에서 앞 단계를 통과해야 다음 단계가 열리고, 차시의 마지막 단계 뒤에 마지막 확인이 있다.
+     두 차시는 서로 막지 않는다(1차시를 다 못 해도 2차시를 할 수 있다). */
+  var SES = [1, 2], SES_NAME = { 1: "정적분과 넓이", 2: "구간에 따른 정적분 · 속도와 거리" };
+  function inSes(ses) { var out = []; CAMPS.forEach(function (c, ci) { if (c.ses === ses) out.push(ci); }); return out; }
+  function firstOf(ses) { return inSes(ses)[0]; }
+  function lastOf(ses) { var a = inSes(ses); return a[a.length - 1]; }
+  function isLast(ci) { return ci === lastOf(CAMPS[ci].ses); }
+  /* 서버 설정의 기본값. limC = 선택형 기회, limN = 입력형 기회, wait = 오답 뒤 제출을 막는 시간(초) */
+  var DEFAULTS = { limC: 2, limN: 5, wait: 5 };
+  function withDefaults(o) { var c = {}, k; for (k in DEFAULTS) c[k] = DEFAULTS[k]; for (k in (o || {})) if (o[k] != null && DEFAULTS.hasOwnProperty(k)) c[k] = o[k]; return c; }
+  var CFG = withDefaults();
+
+  function fresh(name) { return { name: name || "", start: 0, end: 0, probs: {}, cele: {}, learn: {}, note: {}, rev: 0, synced: false, outbox: [], view: "intro", cur: null }; }
+  var S = fresh("");
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || "null"); if (sv && sv.probs) S = sv; } catch (e) {}
+  S.view = "intro"; S.cur = null;
+  function norm() {
+    S.cele = S.cele || {}; S.outbox = S.outbox || []; S.rev = S.rev || 0; S.probs = S.probs || {}; S.note = S.note || {}; S.learn = S.learn || {}; S.pred = S.pred || {}; S.seen = S.seen || {};
+    S.fin = S.fin || {};
+    SES.forEach(function (k) { S.fin[k] = S.fin[k] || { done: false, ok: {}, tries: {}, vals: {}, miss: 0 }; });
+    if (SES.indexOf(S.ses) < 0) S.ses = 1;
+  }
+  /* 지금 고른 차시의 마지막 확인 기록 */
+  function finOf(ses) { return S.fin[ses || S.ses]; }
+  norm();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  function freshUi() { return { order: null, vals: [], active: 0, ok: [], no: [], fb: null, busy: false, fresh: false, page: 0 }; }
+  var ui = freshUi(), joining = false, joinErr = "", joinForce = "", joinSes = 0, dirty = false;
+  var exOpen = {};
+  function freshAdm() { return { byBad: false, data: null, err: "", busy: false, open: null, stu: null, pw: "", sel: {}, msg: "" }; }
+  var adm = freshAdm(), gateFb = {};
+
+  /* ---------- 도우미 ---------- */
+  function parse(s) {
+    var m = /^(-?\d+)(?:\/(\d+))?$/.exec(String(s).trim());
+    if (!m) return null;
+    var d = m[2] ? +m[2] : 1; if (!d) return null;
+    return [+m[1], d];
+  }
+  function same(a, b) { var x = parse(a), y = parse(b); return !!x && !!y && x[0] * y[1] === y[0] * x[1]; }
+  function texNum(s) { var x = parse(s); if (!x) return s; return x[1] === 1 ? String(x[0]) : (x[0] < 0 ? "-" : "") + "\\tfrac{" + Math.abs(x[0]) + "}{" + x[1] + "}"; }
+  function st(id) {
+    var s = S.probs[id] || (S.probs[id] = { step: 0, miss: 0, done: false, score: 0, log: [] });
+    if (s.tries == null) { s.tries = 0; s.wrong = []; s.hint = false; s.fail = false; s.resets = 0; }
+    var p = BYID[id];
+    if (p && p.variants && s.ver == null) s.ver = 0;
+    return s;
+  }
+  /* 문항을 쓰는 모든 곳은 이 함수를 거친다: 그 학생의 판본(숫자)을 입힌 문항 */
+  function view(p, ver) {
+    if (!p || !p.variants) return p;
+    if (ver == null) { var s = S.probs[p.id]; ver = s && s.ver != null ? s.ver : 0; }
+    var v = p.variants[Math.min(ver, p.variants.length - 1)], o = {}, k;
+    for (k in p) o[k] = p[k];
+    for (k in v) o[k] = v[k];
+    o.ver = ver; return o;
+  }
+  function isDone(p) { return !!(S.probs[p.id] && S.probs[p.id].done); }
+  /* 단계의 문제 묶음. 순서대로 열리고, 묶음마다 하나씩 풀면 단계를 통과한다. */
+  function stages(c) { return c.tiers.map(function (t) { return { label: t.label, list: t.ids.map(function (id) { return BYID[id]; }) }; }); }
+  function stageDone(sg) { return sg.list.some(isDone); }
+  function stageOpen(c, k) { return k === 0 || stageDone(stages(c)[k - 1]); }
+  function learned(c) { return !LEARN[c.key] || !!S.learn[c.key]; }
+  function stageOf(p) {
+    var sts = stages(CAMPS[p.camp]);
+    for (var k = 0; k < sts.length; k++) if (sts[k].list.indexOf(p) >= 0) return sts[k];
+    return null;
+  }
+  function probOpen(p) {
+    var c = CAMPS[p.camp], sts = stages(c);
+    if (!unlocked(p.camp) || !learned(c)) return false;
+    for (var k = 0; k < sts.length; k++) if (sts[k].list.indexOf(p) >= 0) return stageOpen(c, k);
+    return false;
+  }
+  function probsPassed(ci) { return !!S.cele["c:" + CAMPS[ci].key] || stages(CAMPS[ci]).every(stageDone); }
+  /* 차시의 마지막 단계는 문제에 더해 마지막 확인(핵심 정리 빈칸)까지 통과해야 한다 */
+  function passed(ci) { return probsPassed(ci) && (!isLast(ci) || finOf(CAMPS[ci].ses).done); }
+  function progress() { return { c: CAMPS.map(function (_, ci) { return probsPassed(ci) ? 1 : 0; }), f: { 1: S.fin[1].done ? 1 : 0, 2: S.fin[2].done ? 1 : 0 } }; }
+  function gateOk(ses) { return inSes(ses).filter(function (ci) { return finOf(ses).ok[CAMPS[ci].key]; }).length; }
+  function unlocked(ci) { return ci === firstOf(CAMPS[ci].ses) || passed(ci - 1); }
+  function total() { var t = 0; Object.keys(S.probs).forEach(function (k) { if (BYID[k] && S.probs[k].done) t += S.probs[k].score; }); return t; }   /* 없어진 문제의 옛 기록은 세지 않는다 */
+  /* 그 차시에서 차례로 통과한 단계 수 */
+  function reached(ses) { var a = inSes(ses), n = 0; while (n < a.length && passed(a[n])) n++; return n; }
+  function nPassed() { return CAMPS.filter(function (_, ci) { return passed(ci); }).length; }
+  function position() {
+    return SES.map(function (k) { var a = inSes(k), n = reached(k); return k + "차시 " + (n >= a.length ? "완료" : CAMPS[a[n]].name); }).join(" · ");
+  }
+  function lim(step) { return step.t === "nums" ? CFG.limN : CFG.limC; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function M(tex) { return "\\(\\displaystyle " + tex + "\\)"; }
+  /* 긴 수식을 조각으로 나눠, 좁은 화면에서는 글처럼 다음 줄로 넘어가게 한다.
+     괄호 밖에 있는 '=' 앞, '+\int' 앞, ',\quad' 에서 나눈다. 조각 하나가 그래도 넓으면 CSS가 칸에 맞게 줄인다. */
+  function splitTex(tex) {
+    var out = [], cur = "", depth = 0, i = 0, s = String(tex);
+    while (i < s.length) {
+      var ch = s.charAt(i);
+      if (ch === "," && s.substr(i, 6) === ",\\quad" && depth === 0) { out.push(cur); cur = ""; i += 6; continue; }
+      if (ch === "{") depth++;
+      if (ch === "}") depth--;
+      if (depth === 0 && cur && (ch === "=" || (ch === "+" && s.substr(i + 1, 4) === "\\int"))) { out.push(cur); cur = ""; }
+      cur += ch; i++;
+    }
+    if (cur) out.push(cur);
+    return out.filter(function (x) { return x.trim(); });
+  }
+  function MX(tex) {
+    return String(tex).split(",\\quad").map(function (g) {
+      return '<span class="mgrp">' + splitTex(g).map(function (t) { return '<span class="mpc">' + M(t) + "</span>"; }).join("") + "</span>";
+    }).join("");
+  }
+  function optHtml(o) { return o.indexOf("T:") === 0 ? o.slice(2) : MX(o); }
+  function qHtml(p) { return '<div class="q text">' + p.text + "</div>" + (p.fig ? figHtml(p.fig) : ""); }
+  function typeset(el) { if (window.__mjReady && MathJax.typesetPromise) MathJax.typesetPromise([el || app]).catch(function () {}); }
+  window.__typeset = function () { typeset(); };
+  function shuffle(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); for (i = n - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 오답 뒤 대기: 설정에서 초를 정하면 틀린 뒤 잠시 제출 버튼을 막는다 ---------- */
+  var lockTimer = 0;
+  function lockLeft() { return Math.max(0, Math.ceil(((S.lockUntil || 0) - Date.now()) / 1000)); }
+  function startLock() { var w = Number(CFG.wait); if (!(w >= 0)) w = 0; S.lockUntil = w > 0 ? Date.now() + w * 1000 : 0; }
+  function applyLock() {
+    clearTimeout(lockTimer);
+    var n = lockLeft();
+    Array.prototype.forEach.call(document.querySelectorAll("[data-lockable]"), function (el) {
+      el.disabled = n > 0 || el.dataset.off === "1";
+      if (el.dataset.label && el.dataset.off !== "1") el.textContent = n > 0 ? n + "초 뒤 가능" : el.dataset.label;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-wait]"), function (el) {
+      el.textContent = n > 0 ? n + "초 뒤에 다시 제출할 수 있습니다. 그동안 아래 안내를 보고 다시 생각해 보세요." : "";
+    });
+    if (n > 0) lockTimer = setTimeout(applyLock, 250);
+  }
+
+  /* ---------- 서버(앱스크립트) ---------- */
+  function call(fn, arg) {
+    return new Promise(function (res, rej) {
+      if (!HAS) return rej(new Error("demo"));
+      /* text/plain 으로 보내야 브라우저가 사전 요청(preflight) 없이 앱스크립트에 전달한다 */
+      fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, arg: arg }), redirect: "follow" })
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(res, rej);
+    });
+  }
+  var sending = false, syncState = "";
+  function setSync(v) { syncState = v; var el = document.querySelector(".sync"); if (el) { el.textContent = syncText(); el.className = "sync" + (v === "bad" ? " bad" : ""); } }
+  function syncText() { return !HAS ? "연결 전 · 이 기기에만 저장" : syncState === "busy" ? "저장 중…" : syncState === "bad" ? "저장 안 됨 · 다시 시도 중" : syncState === "ok" ? "저장됨" : ""; }
+  function summary() {
+    var miss = 0, resets = 0, done = 0;
+    Object.keys(S.probs).forEach(function (k) { var s = S.probs[k]; if (!BYID[k]) return; miss += s.miss; resets += s.resets || 0; if (s.done) done++; });
+    return { pos: position(), stage: nPassed(), score: total(), done: done, miss: miss, resets: resets, end: S.end || 0 };
+  }
+  function queueSave(entry) {
+    if (entry) { entry.at = Date.now(); S.outbox.push(entry); }
+    S.rev++; dirty = false; save(); pump();
+  }
+  function pump() {
+    if (!HAS || sending || !S.name) return;
+    sending = true; setSync("busy");
+    var logs = S.outbox.slice(), rev = S.rev, copy = JSON.parse(JSON.stringify(S));
+    copy.outbox = []; copy.synced = true; copy.view = "intro"; copy.cur = null; copy.prog = progress();
+    call("apiSave", { name: S.name, rev: rev, synced: !!S.synced, state: JSON.stringify(copy), sum: summary(), logs: logs }).then(function (r) {
+      sending = false;
+      if (r && r.gone) { wiped(); return; }
+      if (!r || !r.ok) throw new Error("save");
+      S.outbox = S.outbox.slice(logs.length); S.synced = true; save(); setSync("ok");
+      if (S.rev !== rev) pump();
+    }).catch(function () { sending = false; setSync("bad"); setTimeout(pump, 6000); });
+  }
+
+  /* 서버에 저장했던 기록이 사라졌다 = 선생님이 지웠다. 이 기기의 기록도 지우고 첫 화면으로 돌아간다. */
+  function wiped() {
+    var sid = S.sid, sname = S.sname;
+    Array.prototype.forEach.call(document.querySelectorAll(".cele, .note, .tour"), function (el) { el.remove(); });
+    S = fresh(""); S.sid = sid; S.sname = sname; norm(); save(); dirty = false; syncState = "";
+    joinErr = "선생님이 학습 기록을 지웠습니다. 다시 입장하면 처음부터 시작합니다.";
+    ui = freshUi(); render(); window.scrollTo(0, 0);
+  }
+
+  /* ---------- 화면 전환 ---------- */
+  function go(view, cur) {
+    if (dirty && view !== "prob") queueSave();
+    S.view = view; S.cur = cur || null; save();
+    ui = freshUi(); render(); window.scrollTo(0, 0);
+    if (view === "map") { var el = app.querySelector(".camp.open"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "center" }); checkNote(); maybeTour(); }
+  }
+
+  function bar(back) {
+    return '<div class="bar"><div>' + (back ? '<button class="btn small" data-act="map">← 학습 지도</button>' : '<span class="who">' + esc(S.name) + '</span><span class="ses-chip">' + S.ses + "차시</span>") +
+      '</div><div class="right"><span class="sync' + (syncState === "bad" ? " bad" : "") + '">' + syncText() + '</span><span class="total">' + total() + "점</span>" +
+      (S.view !== "record" ? '<button class="btn small" data-act="record">학습 기록</button>' : "") + "</div></div>";
+  }
+
+  /* 문제 그림: lesson.js 의 그래프 설정을 plot.js 로 그린다 */
+  function figHtml(fig) { return fig && fig.plot ? '<div class="fig">' + window.PLOT(fig.plot) + "</div>" : ""; }
+
+  /* ====================================================================
+     테마: 밤하늘을 나는 산타 썰매. 썰매가 지나는 길은 곡선 y=f(x)이고, 단계를 통과할 때마다
+     그 구간의 ‘곡선 아래 넓이’가 색으로 차고(정적분 = 넓이), 그 집 창문에 불이 켜지며 굴뚝에 선물이 놓인다.
+     ses = 차시, filled = 색을 채울 구간 수, at = 썰매가 선 집(0 출발 … N 마지막 집)
+     ==================================================================== */
+  var SK = { X0: 34, X1: 330, G: 156 };
+  var STRIP = ["#E8505B", "#2FA36B", "#F2B705", "#5AA9E6"];
+  function skX(j, N) { return SK.X0 + (SK.X1 - SK.X0) * j / N; }
+  function skY(x) { return 78 - 22 * Math.sin((x - SK.X0) / (SK.X1 - SK.X0) * Math.PI * 1.6) + 10 * Math.cos((x - SK.X0) / 40); }
+  function sleighSvg(x, y) {
+    return '<g class="sk-sleigh" id="skSleigh" style="transform:translate(' + x.toFixed(1) + "px," + y.toFixed(1) + 'px)"><g class="sk-bob">' +
+      /* 순록 */
+      '<path class="sk-rein" d="M-2,-6 Q12,-14 22,-9"/>' +
+      '<ellipse class="sk-deer" cx="24" cy="-6" rx="9" ry="5"/><path class="sk-leg" d="M18,-2 l-2,7 M22,-2 l0,7 M27,-2 l1,7 M31,-3 l2,7"/>' +
+      '<path class="sk-neck" d="M30,-9 L34,-17"/><circle class="sk-deer" cx="35" cy="-19" r="4.2"/><circle class="sk-nose" cx="39.2" cy="-18.4" r="1.9"/>' +
+      '<path class="sk-antler" d="M33,-22 l-3,-6 m1.5,3 l-3,0 M36,-22.5 l2,-6 m-1,3 l3,-1"/><circle class="sk-eye" cx="36" cy="-20" r=".8"/>' +
+      /* 썰매와 산타 */
+      '<circle class="sk-sack" cx="-21" cy="-11" r="7"/>' +
+      '<path class="sk-body" d="M-30,-8 L0,-8 Q4,-8 4,-3 L4,0 L-26,0 Q-31,0 -30,-8Z"/><path class="sk-runner" d="M-30,4 L2,4 Q8,4 8,-1"/><path class="sk-strut" d="M-24,0 l0,4 M-6,0 l0,4"/>' +
+      '<circle class="sk-coat" cx="-11" cy="-11" r="6"/><circle class="sk-face" cx="-10" cy="-19" r="3.6"/><path class="sk-beard" d="M-13.4,-18 Q-10,-11 -6.6,-18Z"/>' +
+      '<path class="sk-hat" d="M-13.8,-21 Q-10,-29 -4,-26 L-6.4,-21.5Z"/><circle class="sk-pom" cx="-4" cy="-26" r="1.6"/></g></g>';
+  }
+  function houseSvg(x, j, on) {
+    var y = SK.G;
+    return '<g class="sk-house' + (on ? " on" : "") + '" data-house="' + j + '"><rect class="sk-chim" x="' + (x + 3) + '" y="' + (y - 33) + '" width="5" height="10"/>' +
+      '<path class="sk-wall" d="M' + (x - 11) + "," + y + " L" + (x - 11) + "," + (y - 16) + " L" + (x + 11) + "," + (y - 16) + " L" + (x + 11) + "," + y + 'Z"/>' +
+      '<path class="sk-roof" d="M' + (x - 14) + "," + (y - 15) + " L" + x + "," + (y - 29) + " L" + (x + 14) + "," + (y - 15) + 'Z"/>' +
+      '<rect class="sk-win" x="' + (x - 4) + '" y="' + (y - 12) + '" width="8" height="7" rx="1"/>' +
+      '<g class="sk-gift"><rect x="' + (x + 1.5) + '" y="' + (y - 41) + '" width="8" height="7" rx="1"/><path d="M' + (x + 5.5) + "," + (y - 41) + " l0,7 M" + (x + 1.5) + "," + (y - 37.5) + ' l8,0"/></g></g>';
+  }
+  function sceneSvg(ses, filled, at) {
+    var list = inSes(ses), N = list.length, h = "", j, i;
+    h += '<rect class="sk-sky" x="0" y="0" width="380" height="196" rx="18"/>';
+    [[52, 24], [118, 14], [176, 34], [238, 18], [300, 30], [352, 14], [84, 44], [270, 50]].forEach(function (p, k) { h += '<circle class="sk-star" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (k % 3 ? 1.2 : 1.8) + '"/>'; });
+    h += '<circle class="sk-moon" cx="346" cy="40" r="13"/><circle class="sk-sky2" cx="352" cy="35" r="11"/>';
+    /* 썰매 길(곡선)과 그 아래 넓이: 구간마다 따로 칠한다 */
+    for (j = 0; j < N; j++) {
+      var a = skX(j, N), b = skX(j + 1, N), d = "M" + a.toFixed(1) + "," + SK.G;
+      for (i = 0; i <= 24; i++) { var x = a + (b - a) * i / 24; d += " L" + x.toFixed(1) + "," + skY(x).toFixed(1); }
+      h += '<path class="sk-seg' + (j < filled ? " on" : "") + '" data-seg="' + j + '" style="--c:' + STRIP[j % STRIP.length] + '" d="' + d + " L" + b.toFixed(1) + "," + SK.G + 'Z"/>';
+    }
+    var path = "";
+    for (i = 0; i <= 80; i++) { var xx = SK.X0 + (SK.X1 - SK.X0) * i / 80; path += (i ? " L" : "M") + xx.toFixed(1) + "," + skY(xx).toFixed(1); }
+    h += '<path class="sk-path" d="' + path + '"/>';
+    h += '<path class="sk-snow" d="M0,' + SK.G + " Q95," + (SK.G - 8) + " 190," + SK.G + " T380," + SK.G + ' L380,184 Q380,196 366,196 L14,196 Q0,196 0,184Z"/>';
+    /* 출발: 북극 표지 */
+    h += '<g class="sk-pole"><rect x="' + (SK.X0 - 2) + '" y="' + (SK.G - 30) + '" width="4" height="30"/><circle cx="' + SK.X0 + '" cy="' + (SK.G - 32) + '" r="3.2"/></g>';
+    for (j = 1; j <= N; j++) {
+      h += houseSvg(skX(j, N), j - 1, j <= filled) +
+        '<text class="sk-name' + (j <= filled ? " on" : "") + '" data-name="' + (j - 1) + '" x="' + skX(j, N).toFixed(1) + '" y="' + (SK.G + 22) + '">' + CAMPS[list[j - 1]].name + "</text>";
+    }
+    h += '<text class="sk-end" x="' + SK.X0 + '" y="' + (SK.G + 22) + '">출발</text>';
+    var sx = skX(Math.min(at, N), N);
+    h += sleighSvg(sx, skY(sx) - 8);
+    return '<svg class="sk" viewBox="0 0 380 196" role="img" aria-label="' + ses + '차시: 산타 썰매가 곡선을 따라 날아가며 단계마다 집에 선물을 배달한다. 지금 ' + filled + " / " + N + '단계">' + h + "</svg>";
+  }
+  function sleighTo(svg, ses, j) {
+    var N = inSes(ses).length, x = skX(Math.min(j, N), N), g = svg && svg.querySelector("#skSleigh");
+    if (g) g.style.transform = "translate(" + x.toFixed(1) + "px," + (skY(x) - 8).toFixed(1) + "px)";
+  }
+
+  function vIntro() {
+    var ses = S.ses || 1, done = S.start ? reached(ses) : 0;
+    return '<div class="hero"><div class="hero-top"><p class="kick">미적분Ⅰ · 정적분의 활용</p><h1 class="long">산타의<br><span>정적분 배달</span></h1></div>' +
+      '<div class="hero-art">' + sceneSvg(ses, done, done) + "</div>" +
+      '<div class="hero-form"><div class="row"><label class="who-f" for="idInput">학번<input id="idInput" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="예: 20101" autocomplete="off" value="' + esc(S.sid || "") + '"' + (joining ? " disabled" : "") + "></label>" +
+      '<label class="who-f grow" for="nameInput">이름<input id="nameInput" maxlength="12" placeholder="예: 김하늘" autocomplete="off" autocapitalize="off" value="' + esc(S.sname || "") + '"' + (joining ? " disabled" : "") + "></label></div>" +
+      '<div class="ses-pick" role="group" aria-label="차시 고르기">' + SES.map(function (k) {
+        return '<button class="btn start ses-btn" data-act="start" data-ses="' + k + '"' + (joining ? " disabled" : "") + "><b>" + k + "차시</b><span>" + SES_NAME[k] + "</span>" +
+          (joining && joinSes === k ? "<small>불러오는 중…</small>" : joinForce && joinSes === k ? "<small>이대로 입장</small>" : "") + "</button>";
+      }).join("") + "</div>" +
+      '<div class="hero-foot"><p class="err" role="status">' + esc(joinErr) + '</p><button class="link" data-act="admin">관리자 모드</button></div></div></div>';
+  }
+
+  /* ---------- 밝게 비추는 안내 ---------- */
+  var MAP_TOUR = [
+    { sel: function () { return app.querySelector(".ses-tabs"); }, text: "1차시와 2차시를 여기서 바꿀 수 있습니다. 1차시를 다 끝내지 않아도 2차시를 할 수 있습니다." },
+    { sel: function () { return app.querySelector(".camp.open .camp-body"); }, text: "지금 공부할 단계입니다. 단계마다 먼저 ‘개념 배우기’로 설명을 넘겨 보고, 그다음 문제를 하나 골라 풉니다. 한 문제만 풀어도 다음 단계로 갑니다(8단계는 두 묶음에서 하나씩)." },
+    { sel: function () { return app.querySelector(".camp.open .learn-btn"); }, text: "여기를 눌러 시작하세요. 단계를 통과할 때마다 썰매가 다음 집으로 가서 선물을 놓습니다." },
+    { sel: function () { return app.querySelector(".bar .right"); }, text: function () { return "틀려도 점수는 깎이지 않습니다. 틀리면 어떤 착각인지 안내가 나오고, 힌트는 버튼을 눌러야 보입니다. 한 줄에서 기회를 다 쓰면 그 문제를 처음부터 다시 풉니다. 내 풀이는 ‘학습 기록’에서 봅니다."; } }
+  ];
+  var PAD_TOUR = [{ sel: function () { return app.querySelector(".pad"); }, text: "값은 이 숫자판으로 입력합니다. 빈칸을 먼저 누르고, 분수는 4/3, 음수는 −4처럼 누른 뒤 ‘확인’을 누르세요." }];
+  function startTour(steps, flag) {
+    if (document.querySelector(".tour")) return;
+    var i = 0, t = document.createElement("div");
+    t.className = "tour"; t.setAttribute("role", "dialog"); t.setAttribute("aria-label", "사용 안내");
+    t.innerHTML = '<div class="tour-ring"></div><div class="tour-box"><b class="n"></b><p></p><div class="btns"><button class="skip" data-tour="skip">건너뛰기</button><span><button class="prev" data-tour="prev">이전</button><button class="next" data-tour="next"></button></span></div></div>';
+    document.body.appendChild(t);
+    var ring = t.querySelector(".tour-ring"), box = t.querySelector(".tour-box");
+    function place() {
+      var el = steps[i].sel(); if (!el) { step(1); return; }
+      var r = el.getBoundingClientRect(), W = window.innerWidth, Hh = window.innerHeight, pad = 6;
+      ring.style.left = (r.left - pad) + "px"; ring.style.top = (r.top - pad) + "px"; ring.style.width = (r.width + 2 * pad) + "px"; ring.style.height = (r.height + 2 * pad) + "px";
+      var bw = Math.min(460, W - 32), bh = box.offsetHeight, left = Math.max(16, Math.min(r.left, W - bw - 16));
+      var top = r.bottom + pad + 14;
+      if (top + bh > Hh - 12) top = r.top - pad - 14 - bh;
+      if (top < 12) top = Hh - bh - 16;
+      box.style.width = bw + "px"; box.style.left = left + "px"; box.style.top = top + "px";
+    }
+    function show() {
+      var el = steps[i].sel(); if (!el) { step(1); return; }
+      t.querySelector(".n").textContent = steps.length > 1 ? (i + 1) + " / " + steps.length : "안내";
+      t.querySelector("p").textContent = typeof steps[i].text === "function" ? steps[i].text() : steps[i].text;
+      t.querySelector(".prev").style.visibility = i ? "visible" : "hidden";
+      t.querySelector(".skip").style.visibility = steps.length > 1 && i < steps.length - 1 ? "visible" : "hidden";
+      t.querySelector(".next").textContent = i === steps.length - 1 ? (steps.length > 1 ? "시작하기" : "알겠습니다") : "다음";
+      if (el.scrollIntoView) el.scrollIntoView({ block: "center", behavior: "auto" });
+      place(); setTimeout(place, 60);
+      var nb = t.querySelector(".next"); if (nb.focus) nb.focus({ preventScroll: true });
+    }
+    function done() { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); t.remove(); S[flag] = Date.now(); save(); if (S.view === "map") checkNote(); }
+    function step(dir) { i += dir; if (i < 0) i = 0; if (i >= steps.length) { done(); return; } show(); }
+    t.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tour]"); if (!b) return;
+      if (b.dataset.tour === "skip") done(); else step(b.dataset.tour === "prev" ? -1 : 1);
+    });
+    window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
+    show();
+  }
+  function maybeTour() {
+    if (document.querySelector(".tour, .cele, .note")) return;
+    if (S.view === "map" && !S.tut) { window.scrollTo(0, 0); startTour(MAP_TOUR, "tut"); }
+    else if (S.view === "prob" && !S.tutPad && app.querySelector(".pad")) startTour(PAD_TOUR, "tutPad");
+  }
+
+  /* ---------- 학습 지도 ---------- */
+  function routeBtn(p, locked) {
+    var s = S.probs[p.id], d = s && s.done, going = s && !d && (s.step > 0 || s.miss > 0);
+    return '<button class="route' + (d ? " done" : going ? " going" : "") + '" data-prob="' + p.id + '"' + (locked ? " disabled" : "") + "><b>" + esc(p.road) + "</b><span>" +
+      (d ? "완료 " + s.score + "점" : going ? "푸는 중 · " + p.pts + "점" : p.pts + "점") + "</span></button>";
+  }
+  function tierHtml(sg, open) {
+    var ok = stageDone(sg);
+    return '<div class="tier"><div class="tier-head">' + sg.label + (ok ? '<span class="ok">✓ 완료</span>' : "<span>" + (!open ? "앞 문제를 풀면 열립니다" : sg.list.length > 1 ? "하나 골라 풀기" : "꼭 풀기") + "</span>") +
+      '</div><div class="routes">' + sg.list.map(function (p) { return routeBtn(p, !open); }).join("") + "</div></div>";
+  }
+  function vMap() {
+    var ses = S.ses, list = inSes(ses), h = "", cur = -1, last = lastOf(ses), fin = finOf(ses);
+    list.forEach(function (ci) { if (unlocked(ci) && !passed(ci) && cur < 0) cur = ci; });
+    list.forEach(function (ci, k) {
+      var c = CAMPS[ci], open = unlocked(ci), ok = passed(ci), lr = learned(c);
+      var cls = ok ? "passed" : open ? (ci === cur ? "open" : "") : "locked";
+      var status = ok ? "통과" : open ? (ci === last && probsPassed(ci) ? "마지막 확인" : lr ? "문제 푸는 중" : "개념 배우기") : "잠김";
+      h += '<div class="camp ' + cls + '"><div class="alt"><div class="peg">' + (ok ? "✓" : ci + 1) + '</div></div><div class="camp-body">' +
+        '<div class="camp-head"><span><span class="nm">' + c.name + '</span><span class="tp">' + c.topic + '</span></span><span class="st">' + status + "</span></div>";
+      if (open) {
+        h += '<p class="tip">' + c.tip + "</p>";
+        if (!lr) {
+          h += '<div><button class="btn primary learn-btn" data-learn="' + c.key + '">개념 배우기 (' + LEARN[c.key].length + "장)</button></div>" +
+            '<p class="tip">개념을 먼저 넘겨 보면 문제가 열립니다.</p>';
+        } else {
+          h += '<div class="row-btns"><button class="btn small learn-btn" data-learn="' + c.key + '">개념 다시 보기</button>' +
+            (exOpen[ci] ? "" : '<button class="btn small peek" data-ex="' + ci + '">막히면 공식 보기</button>') + "</div>" +
+            (exOpen[ci] ? '<div class="ex"><b>공식</b>' + M(c.ex) + "</div>" : "") +
+            '<div class="tiers">' + stages(c).map(function (sg, k) { return tierHtml(sg, stageOpen(c, k)); }).join("") + "</div>";
+          if (ci === last) {
+            var ready = probsPassed(ci), nOk = gateOk(ses);
+            h += '<div class="tier"><div class="tier-head">마지막 확인' + (fin.done ? '<span class="ok">✓ 완료</span>' : "<span>" + (ready ? "공책에 적은 핵심 정리를 빈칸에 쓰기" : "위 문제를 모두 풀면 열립니다") + "</span>") + '</div><div class="routes">' +
+              '<button class="route' + (fin.done ? " done" : ready ? " going" : "") + '" data-act="final"' + (ready ? "" : " disabled") + "><b>핵심 정리 빈칸</b><span>" + (fin.done ? "통과" : nOk + " / " + list.length) + "</span></button></div></div>";
+          }
+        }
+      }
+      h += "</div></div>";
+    });
+    var other = ses === 1 ? 2 : 1;
+    var tabs = '<div class="ses-tabs" role="tablist" aria-label="차시">' + SES.map(function (k) {
+      return '<button role="tab" aria-selected="' + (k === ses) + '" class="ses-tab' + (k === ses ? " on" : "") + '" data-ses-go="' + k + '"><b>' + k + "차시</b><span>" + SES_NAME[k] + "</span><small>" + reached(k) + " / " + inSes(k).length + "</small></button>";
+    }).join("") + "</div>";
+    var top = passed(last) ? '<div class="banner"><b>' + ses + "차시 학습 완료!</b>" + (passed(lastOf(other)) ? '<button class="btn" data-act="record">학습 기록 보기</button>' : '<button class="btn" data-ses-go="' + other + '">' + other + "차시로 가기</button>") + "</div>" : "";
+    return bar(false) + tabs + '<div class="map-art">' + sceneSvg(ses, reached(ses), reached(ses)) + "</div>" + top + '<div class="trail">' + h + "</div>";
+  }
+
+  /* ---------- 개념 설명 ---------- */
+  function vLearn() {
+    var c = CAMPS[BYKEY[S.cur]], pages = LEARN[S.cur] || [], k = Math.min(ui.page, pages.length - 1), pg = pages[k], last = k === pages.length - 1;
+    var dots = pages.map(function (_, i) { return '<i class="' + (i === k ? "on" : i < k ? "seen" : "") + '"></i>'; }).join("");
+    return bar(true) + '<div class="card learn"><div class="learn-head"><p class="kicker">' + c.name + " · " + c.topic + '</p><span class="dots" aria-label="' + (k + 1) + " / " + pages.length + '장">' + dots + "</span></div>" +
+      "<h2>" + pg.h + '</h2><div class="learn-body">' + pg.body + "</div>" +
+      '<div class="learn-nav"><button class="btn" data-act="lprev"' + (k ? "" : " disabled") + '>← 이전</button>' +
+      (last ? '<button class="btn primary" data-act="ldone">' + (learned(c) ? "학습 지도로" : "문제 풀러 가기") + "</button>" : '<button class="btn primary" data-act="lnext">다음 →</button>') + "</div></div>";
+  }
+
+  /* ---------- 문제 화면 ---------- */
+  /* 소문제마다 색을 달리해 ①②③이 서로 다른 문제로 보이게 한다(진행 막대, 문제 카드, 내 풀이에 같은 색) */
+  var SC = ["#7B6AF0", "#F2578E", "#1FA67F", "#E89212", "#3E9BE0", "#B565E0"];
+  function sc(k) { return "--sc:" + SC[k % SC.length]; }
+  function stripMark(t) { return String(t || "").replace(/^[①-⑩]\s*/, ""); }
+  function logHtml(s, markNew, p) {
+    return s.log.map(function (l, k) {
+      var body = l.k === "m" ? MX(l.v) : l.v, cap = p && p.steps[k] ? '<small class="cap">' + stripMark(p.steps[k].p) + "</small>" : "";
+      return '<div class="logline' + (markNew && k === s.log.length - 1 ? " new" : "") + '" style="' + sc(k) + '"><i>' + MARK[k] + "</i><div>" + cap + "<div>" + body + "</div></div></div>";
+    }).join("");
+  }
+  /* 소문제 진행 막대: 지난 소문제는 ✓, 지금 소문제는 크게, 남은 소문제는 흐리게 */
+  function stepperHtml(p, s) {
+    return '<ol class="stepper" aria-label="소문제 ' + (s.step + 1) + " / " + p.steps.length + '">' + p.steps.map(function (_, k) {
+      var cls = k < s.step ? "done" : k === s.step ? "cur" : "todo";
+      return '<li class="' + cls + '" style="' + sc(k) + '"><span>' + (cls === "done" ? "✓" : k + 1) + "</span></li>";
+    }).join("") + "</ol>";
+  }
+  /* 틀렸을 때 답을 알려 주는 대신, 스스로 확인할 방법을 묻는다 */
+  function askOf(p, k) {
+    var step = p.steps[k];
+    if (step.ask) return step.ask;
+    if (step.t === "choice") return "각 선택지를 문제의 그림과 비교해 보세요. 어느 것이 그림과 맞나요?";
+    return "계산을 종이에 한 줄씩 다시 써 보세요. 부호를 확인했나요?";
+  }
+  function nextHtml(p, s) {
+    var c = CAMPS[p.camp], sts = stages(c), k = -1, h = '<div class="done-box"><b>완료 +' + s.score + "점</b>";
+    sts.forEach(function (sg, i) { if (k < 0 && !stageDone(sg)) k = i; });
+    if (k >= 0) {
+      var sg = sts[k];
+      h += "<p>다음은 <b>" + sg.label + "</b>입니다. " + (sg.list.length > 1 ? "풀 문제를 하나 고르세요." : "이 문제를 풀면 " + (isLast(p.camp) ? "마지막 확인이 열립니다." : c.name + "를 통과합니다.")) + '</p><div class="routes">' +
+        sg.list.map(function (q) { return routeBtn(q, false); }).join("") + "</div>";
+    } else if (isLast(p.camp) && !finOf(c.ses).done) {
+      h += '<p>문제를 모두 풀었습니다. 이제 마지막 확인에서 단계마다 적어 둔 핵심 정리를 다시 씁니다.</p><div><button class="btn primary" data-act="final">마지막 확인 하기</button></div>';
+    } else h += "<p>이 단계를 통과했습니다. 남은 문제에도 도전해 볼 수 있습니다.</p>";
+    return h + '<div><button class="btn small" data-act="map">학습 지도 보기</button></div></div>';
+  }
+  function vProb() {
+    var p = view(BYID[S.cur]), s = st(p.id), c = CAMPS[p.camp];
+    var left = '<div class="card"><div class="meta"><span>' + c.name + " · " + c.topic + " · " + esc(p.road) + "</span>" +
+      '<span class="miss">' + (s.miss ? "틀린 횟수 " + s.miss + "회" : "") + "</span></div>" + qHtml(p) +
+      (s.log.length ? '<div class="log"><h3>푼 소문제</h3>' + logHtml(s, ui.fresh, p) + "</div>" : "") + "</div>";
+    var right;
+    if (s.done) {
+      right = nextHtml(p, s);
+    } else if (s.fail) {
+      var fs = p.steps[s.step];
+      right = '<div class="fail-box"><b>기회 ' + lim(fs) + "번을 모두 썼습니다</b><p>괜찮습니다. 아래 내용을 다시 읽고, " + "이 문제를" + " 처음부터 다시 풀어 보세요. 점수는 깎이지 않습니다.</p>" +
+        '<div class="hintbox"><b>이 단계의 핵심</b><p>' + c.tip + "</p><p>" + M(c.ex) + "</p><p><b class=\"hl\">막힌 줄의 힌트</b>" + fs.h + "</p></div>" +
+        '<div class="row"><button class="btn primary" data-act="restart">처음부터 다시 풀기</button><button class="btn" data-learn="' + c.key + '">개념 다시 보기</button></div></div>';
+    } else {
+      var step = p.steps[s.step], L = lim(step), dots = "";
+      for (var di = 0; di < L; di++) dots += '<i class="' + (di < L - s.tries ? "" : "used") + '"></i>';
+      var justMoved = ui.moved && s.step > 0 && !(ui.fb && ui.fb[0] === "no");
+      right = '<div class="card now" style="' + sc(s.step) + '">' + stepperHtml(p, s) +
+        (justMoved ? '<div class="passbar" role="status"><b>✓ ' + MARK[s.step - 1] + "번 정답!</b> 이제 <b>" + MARK[s.step] + "번 문제</b>입니다.</div>" : "") +
+        '<div class="subq' + (justMoved && ui.fresh ? " enter" : "") + '"><div class="subq-head"><span class="subq-n">' + MARK[s.step] + '</span><span class="subq-of">소문제 ' + (s.step + 1) + " / " + p.steps.length + "</span>" +
+        '<span class="tries" aria-label="남은 기회 ' + (L - s.tries) + '번">남은 기회 ' + dots + '</span></div><p class="prompt">' + stripMark(step.p) + "</p>";
+      if (step.t === "choice") {
+        if (!ui.order) ui.order = shuffle(step.o.length);
+        right += '<div class="opts">' + ui.order.map(function (i) {
+          var w = s.wrong.indexOf(i) >= 0;
+          return '<button class="opt' + (step.o[i].indexOf("T:") === 0 ? " t" : "") + (w ? " wrong" : "") + '" data-lockable data-opt="' + i + '"' + (w ? ' data-off="1" disabled' : "") + ">" + optHtml(step.o[i]) + "</button>";
+        }).join("") + "</div>";
+      } else {
+        if (step.show) right += '<div class="formula">' + MX(step.show.replace(/\((가|나|다)\)/g, "\\boxed{\\text{($1)}}")) + "</div>";
+        right += '<div class="fields' + (step.show ? " few" : "") + '">' + step.f.map(function (f, i) {
+          var cls = ui.ok[i] ? " ok" : ui.no[i] ? " no" : i === ui.active ? " active" : "";
+          return '<button class="field' + cls + '" data-field="' + i + '"><span>' + M(f[0] + " =") + '</span><span class="val">' + esc(ui.vals[i] || "") + "</span></button>";
+        }).join("") + "</div>" +
+          '<div class="pad">' + ["7", "8", "9", "⌫", "4", "5", "6", "-", "1", "2", "3", "/"].map(function (k) {
+            return '<button class="key" data-key="' + k + '" aria-label="' + (k === "⌫" ? "지우기" : k === "-" ? "음수 부호" : k === "/" ? "분수 기호" : k) + '">' + (k === "-" ? "−" : k) + "</button>";
+          }).join("") + '<button class="key" data-key="0">0</button><button class="key go" data-key="go" data-lockable data-label="확인">확인</button></div>' +
+          '<p class="hint">분수는 4/3, 음수는 −4처럼 입력합니다.</p>';
+      }
+      right += '<p class="fb ' + (ui.fb ? ui.fb[0] : "") + '" role="status">' + (ui.fb ? ui.fb[1] : "") + '</p><p class="wait" data-wait role="status"></p>';
+      if (s.hint) right += '<div class="hintbox"><b>다시 생각해 보기</b>' + (s.why ? '<p><b class="hl">방금 답</b>' + s.why + "</p>" : "") + "<p>" + askOf(p, s.step) + "</p>" +
+        (s.hintOpen ? '<p><b class="hl">힌트</b>' + step.h + "</p>" : '<p><button class="btn small" data-act="hint">그래도 모르겠으면 힌트 보기</button></p>') + "</div>";
+      right += "</div></div>";
+    }
+    return bar(true) + '<div class="prob">' + left + right + "</div>";
+  }
+
+  function vRecord() {
+    var sm = summary();
+    var h = bar(true) + '<div class="card" style="display:flex;flex-direction:column;gap:14px"><h2>' + esc(S.name) + "의 학습 기록</h2>" +
+      '<div class="sum"><div><small>통과한 단계</small><b>' + sm.stage + " / " + CAMPS.length + "</b></div><div><small>총점</small><b>" + sm.score + "점</b></div>" +
+      "<div><small>푼 문제</small><b>" + sm.done + "개</b></div><div><small>틀린 횟수</small><b>" + sm.miss + "회</b></div></div>";
+    if (!sm.done) h += '<p class="empty">아직 푼 문제가 없습니다. 푼 문제의 풀이가 여기에 한 줄씩 기록됩니다.</p>';
+    CAMPS.forEach(function (c) {
+      c.probs.forEach(function (bp) {
+        var s = S.probs[bp.id]; if (!s || !s.done) return;
+        var p = view(bp);
+        h += '<div class="rec"><div class="rec-head">' + c.name + " · " + c.topic + " · " + esc(p.road) + "<span>" + s.score + "점 · 틀린 횟수 " + s.miss + "회" + (s.hints ? " · 힌트 " + s.hints + "회" : "") +
+          (s.resets ? " · 다시 풀기 " + s.resets + "회" : "") + "</span></div>" + '<div class="q text">' + p.text + "</div>" + logHtml(s, false, p) + "</div>";
+      });
+    });
+    return h + "</div>";
+  }
+
+  /* ---------- 마지막 확인: 핵심 정리 빈칸 ---------- */
+  var BL = ["(가)", "(나)"];
+  function vFinal() {
+    var f = finOf(), list = inSes(S.ses), h = bar(true) + '<div class="gate"><div class="card"><h2>' + S.ses + '차시 마지막 확인</h2><p class="tip" style="margin-top:8px">단계마다 공책에 적어 둔 핵심 정리를 보고 빈칸을 채우세요. 모두 맞히면 이 차시 학습이 끝납니다.</p></div>';
+    for (var li = 0; li < list.length; li++) {
+      var ci = list[li];
+      var c = CAMPS[ci], n = NOTES[c.key], ok = !!f.ok[c.key], fb = gateFb[c.key], tr = f.tries[c.key] || 0, dots = "";
+      for (var di = 0; di < CFG.limN; di++) dots += '<i class="' + (di < CFG.limN - tr ? "" : "used") + '"></i>';
+      h += '<div class="card gate-item' + (ok ? " ok" : "") + '"><div class="gate-head"><span>' + c.name + " · " + c.topic + "</span>" +
+        (ok ? '<span class="ok">✓ 통과</span>' : '<span class="tries">남은 기회 ' + dots + "</span>") + '</div><div class="formula">' +
+        (ok ? n.full : n.quiz).map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>";
+      if (!ok) {
+        h += '<div class="blanks">' + n.blanks.map(function (_, i) {
+          var v = (f.vals[c.key] || [])[i] || "";
+          return '<label for="bl' + c.key + i + '">' + BL[i] + '<input id="bl' + c.key + i + '" data-blank="' + c.key + ":" + i + '" maxlength="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(v) + '"' +
+            (fb && fb.bad && fb.bad[i] ? ' class="no"' : "") + "></label>";
+        }).join("") + '<button class="btn primary" data-gate="' + c.key + '" data-lockable data-label="확인">확인</button></div>' +
+          '<p class="fb no" role="status">' + (fb ? fb.msg : "") + '</p><p class="wait" data-wait role="status"></p>';
+      }
+      h += "</div>";
+    }
+    return h + "</div>";
+  }
+  function normBlank(v) { return String(v || "").trim().toLowerCase().replace(/[−–—ㅡ]/g, "-").replace(/＋/g, "+").replace(/\s/g, ""); }
+  function checkGate(key) {
+    if (lockLeft()) return;
+    var ses = CAMPS[BYKEY[key]].ses, f = finOf(ses), n = NOTES[key], vals = f.vals[key] || [], bad = [], anyBad = false, empty = false;
+    n.blanks.forEach(function (acc, i) { var v = normBlank(vals[i]); if (!v) empty = true; bad[i] = acc.indexOf(v) < 0; if (bad[i]) anyBad = true; });
+    if (empty) { gateFb[key] = { msg: "빈칸을 모두 채운 뒤 확인을 누르세요.", bad: [] }; render(); return; }
+    if (!anyBad) {
+      f.ok[key] = true; delete gateFb[key]; dirty = true;
+      if (gateOk(ses) >= inSes(ses).length) {
+        f.done = true; S.end = Date.now();
+        queueSave({ camp: ses + "차시 마지막 확인", id: "핵심 정리", ver: "", result: "통과", score: 0, miss: f.miss, work: "" });
+        render(); setTimeout(function () { celebrate(lastOf(ses)); }, calm ? 0 : 400); return;
+      }
+      save(); render(); return;
+    }
+    f.miss++; f.tries[key] = (f.tries[key] || 0) + 1; dirty = true; startLock();
+    f.msk = f.msk || {}; f.msk[key] = (f.msk[key] || 0) + 1;
+    if (f.tries[key] >= CFG.limN) {
+      f.tries[key] = 0; f.vals[key] = []; delete gateFb[key]; save(); render();
+      showNote(BYKEY[key], true); return;
+    }
+    gateFb[key] = { msg: "틀렸습니다. 공책에서 ‘" + CAMPS[BYKEY[key]].name + "’ 정리를 찾아 다시 써 보세요.", bad: bad };
+    save(); render();
+  }
+
+  /* ---------- 핵심 정리 팝업 ---------- */
+  function checkNote() {
+    if (document.querySelector(".note, .cele")) return;
+    var list = inSes(S.ses);
+    for (var i = 0; i < list.length; i++) if (probsPassed(list[i]) && !S.note[list[i]]) { showNote(list[i], false); return; }
+  }
+  function showNote(ci, review) {
+    var old = document.querySelector(".note"); if (old) old.remove();
+    var c = CAMPS[ci], n = NOTES[c.key], d = document.createElement("div");
+    d.className = "note"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", c.name + " 핵심 정리");
+    d.innerHTML = '<div class="note-in"><p class="kicker">' + c.name + " · " + c.topic + "</p><h2>" + (review ? "다시 읽고 적어 두세요" : "핵심 정리") + '</h2><p class="say">' + n.say + "</p>" +
+      '<div class="formula">' + n.full.map(function (l) { return "<div>" + l.replace(/\\boxed\{((?:[^{}]|\{[^{}]*\})*)\}/g, "$1") + "</div>"; }).join("") + "</div>" +
+      '<p class="memo">' + (review ? "기회를 모두 썼습니다. 이 내용을 공책에 적은 뒤 닫고, 이 단계의 빈칸을 처음부터 다시 쓰세요." :
+        "<b>지금 공책에 그대로 적어 두세요.</b> 마지막 확인에서 이 내용을 다시 묻습니다.") + "</p>" +
+      '<label class="chk" for="noteChk"><input type="checkbox" id="noteChk"> 공책에 적었습니다</label>' +
+      '<div><button class="btn primary" id="noteClose" disabled>닫기</button></div></div>';
+    document.body.appendChild(d);
+    var chk = d.querySelector("#noteChk"), btn = d.querySelector("#noteClose");
+    chk.addEventListener("change", function () { btn.disabled = !chk.checked; });
+    btn.addEventListener("click", function () {
+      d.remove();
+      if (!review) { S.note[ci] = Date.now(); dirty = true; save(); checkNote(); maybeTour(); }
+    });
+    typeset(d);
+  }
+
+  /* ====================================================================
+     관리자 모드: 학급별·단계별 통과율, 학생 명단, 오개념 유형, 문항별 오답률
+     ==================================================================== */
+  /* 관리자 표의 칸: 차시마다 단계들과 그 차시의 마지막 확인 */
+  var STAGES = [];
+  SES.forEach(function (k) {
+    inSes(k).forEach(function (ci) { STAGES.push({ name: CAMPS[ci].name, sub: CAMPS[ci].topic, ses: k, get: function (s) { return (s.c || [])[ci]; } }); });
+    STAGES.push({ name: k + "차시 확인", sub: "핵심 정리 빈칸", ses: k, get: function (s) { return (s.f || {})[k]; } });
+  });
+  function classOf(sid) {
+    sid = String(sid || "").replace(/\D/g, "");
+    if (sid.length >= 5) return { key: sid.slice(0, 3), label: sid.charAt(0) + "학년 " + parseInt(sid.slice(1, 3), 10) + "반" };
+    return { key: "zzz", label: "학급 미확인" };
+  }
+  function sampleData() {
+    var out = [], fam = "김이박최정강조윤장임", giv = ["하늘", "바다", "서준", "지우", "도윤", "서연", "민준", "하은", "예준", "수아"], tags = Object.keys(MIS);
+    for (var k = 1; k <= 3; k++) for (var n = 1; n <= 9; n++) {
+      /* 차시마다 몇 단계까지 갔는지(0~4, 5면 마지막 확인까지) */
+      var R = { 1: (n * 7 + k * 3) % 6, 2: (n * 5 + k) % 6 }, c = CAMPS.map(function () { return 0; }), f = {}, it = {}, g = {}, ans = {};
+      SES.forEach(function (sk) { var a = inSes(sk); a.forEach(function (ci, j) { if (j < R[sk]) c[ci] = 1; }); f[sk] = R[sk] >= a.length + 1 ? 1 : 0; });
+      CAMPS.forEach(function (cp, ci) {
+        var j = inSes(cp.ses).indexOf(ci), reach = j < R[cp.ses] ? ci + 1 : ci, fin = f[cp.ses];
+        if (j > R[cp.ses]) return;
+        cp.probs.forEach(function (q, qi) {
+          if ((qi + n) % 2) return;
+          var m = (n * (qi + 2) + k + ci * 3) % 4, ms = [], wo = {}, tg = {}, steps = view(q, 0).steps;
+          if (m) {
+            var sk = (n + ci) % steps.length; ms[sk] = m;
+            if (steps[sk].t === "choice") wo[sk + ":" + (1 + (n + ci) % 3)] = m;
+            tg[tags[(n + qi + ci * 2) % 6]] = m;
+          }
+          it[q.id] = [ci < reach ? 1 : 0, m, ms, wo, tg];
+          var att = [];
+          steps.forEach(function (stp, kk) {
+            if (m && kk === ms.indexOf(m)) {
+              if (stp.t === "choice") att.push({ k: kk, o: 1 + (n + ci) % 3 });
+              else att.push({ k: kk, v: stp.f.map(function (f) { var t = Object.keys(f[2] || {}); return t.length ? t[0] : String((parse(f[1]) || [1])[0] + 1); }) });
+            }
+            if (ci < reach) att.push(stp.t === "choice" ? { k: kk, o: 0, ok: 1 } : { k: kk, v: stp.f.map(function (f) { return f[1]; }), ok: 1 });
+          });
+          ans[q.id] = { d: ci < reach ? 1 : 0, v: q.variants ? 0 : null, a: att };
+        });
+        if (fin) g[cp.key] = [1, (n + ci) % 3];
+      });
+      out.push({ sid: "2" + ("0" + k).slice(-2) + ("0" + n).slice(-2), name: fam.charAt((n + k) % 10) + giv[(n * k) % 10], c: c, f: f, score: (R[1] + R[2]) * 20 + n, pos: "", it: it, g: g, ans: ans });
+    }
+    return out;
+  }
+  function vAdmin() {
+    var h = '<div class="bar"><button class="btn small" data-act="adminExit">← 첫 화면</button></div><div class="card admin"><h2>관리자 모드</h2>';
+    if (!adm.data) {
+      return h + '<p class="note-line">' + (HAS ? "‘설정’ 시트의 관리자 비밀번호를 입력하세요." : "아직 서버 주소(config.js)가 설정되지 않았습니다. 아무 비밀번호나 넣으면 예시 데이터가 나옵니다.") + "</p>" +
+        '<div class="row"><input type="password" id="adminPw" autocomplete="off" placeholder="비밀번호"' + (adm.busy ? " disabled" : "") + ">" +
+        '<button class="btn primary" data-act="adminLogin"' + (adm.busy ? " disabled" : "") + ">" + (adm.busy ? "확인 중…" : "들어가기") + "</button></div>" +
+        '<p class="err" role="status">' + esc(adm.err) + "</p></div>";
+    }
+    var groups = {}, keys = [];
+    adm.data.forEach(function (s) { var g = classOf(s.sid); if (!groups[g.key]) { groups[g.key] = { label: g.label, list: [] }; keys.push(g.key); } groups[g.key].list.push(s); });
+    keys.sort();
+    function cells(list) {
+      return STAGES.map(function (sg) {
+        var n = list.filter(function (s) { return sg.get(s); }).length, pct = list.length ? Math.round(n * 100 / list.length) : 0;
+        return '<td style="background:color-mix(in srgb, var(--accent) ' + Math.round(pct * 0.5) + '%, transparent)"><b>' + pct + "%</b><small>" + n + " / " + list.length + "</small></td>";
+      }).join("");
+    }
+    h += '<p class="note-line">' + (HAS ? "" : "<b>예시 데이터</b> · ") + "입장한 학생 " + adm.data.length + "명 기준 · 각 칸은 그 단계를 통과한 학생의 비율입니다. 학급 이름을 누르면 그 학급의 명단과 통계만 봅니다.</p>" +
+      '<div class="row"><button class="btn small" data-act="adminRefresh"' + (adm.busy ? " disabled" : "") + ">" + (adm.busy ? "불러오는 중…" : "새로 고침") + '</button><button class="btn small danger" data-act="adminDelAll"' + (adm.busy || !adm.data.length ? " disabled" : "") + '>전체 학생 삭제</button>' +
+      '<span class="err">' + esc(adm.err) + '</span><span class="okmsg" role="status">' + esc(adm.msg) + "</span></div>" +
+      '<div class="tbl-wrap"><table class="rate"><thead><tr><th>학급</th><th>인원</th>' + STAGES.map(function (sg) { return "<th>" + sg.name + "<small>" + sg.sub + "</small></th>"; }).join("") + "</tr></thead><tbody>" +
+      keys.map(function (k) { var g = groups[k]; return '<tr' + (adm.open === k ? ' class="sel"' : "") + '><th><button data-cls="' + k + '">' + g.label + "</button></th><td>" + g.list.length + "</td>" + cells(g.list) + "</tr>"; }).join("") +
+      '<tr class="tot"><th>전체</th><td>' + adm.data.length + "</td>" + cells(adm.data) + "</tr></tbody></table></div>";
+    if (!adm.data.length) h += '<p class="note-line">아직 입장한 학생이 없습니다.</p>';
+    var scoped = adm.open && groups[adm.open] ? groups[adm.open] : null, scopeList = scoped ? scoped.list : adm.data, scopeName = scoped ? scoped.label : "전체";
+    if (scoped) {
+      var list = scoped.list.slice().sort(function (a, b) { return String(a.sid).localeCompare(String(b.sid)); });
+      h += "<h2>" + scoped.label + ' 명단</h2><div class="tbl-wrap"><table class="list"><thead><tr><th>선택</th><th>학번</th><th>이름</th><th>통과한 단계</th><th>총점</th><th>첫 시도 정답률</th><th>자주 보인 오개념</th><th>답안</th></tr></thead><tbody>' +
+        list.map(function (s) {
+          var last = "아직 없음"; STAGES.forEach(function (sg) { if (sg.get(s)) last = sg.name; });
+          var cnt = STAGES.filter(function (sg) { return sg.get(s); }).length, who = s.sid + " " + s.name, tg = tagsOf(s), top = Object.keys(tg).sort(function (a, b) { return tg[b] - tg[a]; }).slice(0, 2);
+          return "<tr" + (adm.stu === who ? ' class="sel"' : "") + "><td><input type=\"checkbox\" class=\"pickbox\" id=\"pick" + esc(s.sid) + '" data-sel="' + esc(who) + '" aria-label="' + esc(who) + ' 선택"' + (adm.sel[who] ? " checked" : "") + "></td><td>" + esc(s.sid) + "</td><td>" + esc(s.name) + "</td><td>" + cnt + " / " + STAGES.length + " · " + last + "</td><td>" + (Number(s.score) || 0) + "</td><td>" + ftPct(s) + "</td><td>" +
+            (top.length ? top.map(function (t) { return '<span class="tag">' + esc(MIS[t] || t) + " " + tg[t] + "</span>"; }).join(" ") : "—") + "</td>" +
+            '<td><button class="btn small" data-stu="' + esc(who) + '">' + (adm.stu === who ? "닫기" : "답안 보기") + "</button></td></tr>";
+        }).join("") + "</tbody></table></div>";
+      var nSel = list.filter(function (s) { return adm.sel[s.sid + " " + s.name]; }).length;
+      h += '<div class="row"><button class="btn small danger" data-act="adminDelSel"' + (nSel && !adm.busy ? "" : " disabled") + ">선택 학생 삭제" + (nSel ? " (" + nSel + "명)" : "") + '</button><span class="note-line">삭제하면 그 학생의 학습기록과 풀이기록이 시트에서 지워지고, 다음에 입장할 때 처음부터 시작합니다.</span></div>';
+      var me = adm.stu && list.filter(function (x) { return x.sid + " " + x.name === adm.stu; })[0];
+      if (me) h += ansHtml(me);
+    }
+    return h + misHtml(scopeList, scopeName) + itemsHtml(scopeList, scopeName) + "</div>";
+  }
+  /* 한 학생의 답안지: 문제마다 소문제별로 낸 답을 순서대로(틀린 답 ✗, 맞은 답 ✓). 틀린 답에는 어떤 착각인지 붙인다. */
+  function ansHtml(stu) {
+    var A = stu.ans, h = '<div id="ansPanel" class="ans"><h2>' + esc(stu.sid + " " + stu.name) + " · 답안</h2>";
+    if (!A) return h + '<p class="note-line">답안을 보려면 앱스크립트(Code.gs)를 새 버전으로 다시 배포하세요.</p></div>';
+    var any = false;
+    CAMPS.forEach(function (c) {
+      c.probs.forEach(function (bp) {
+        var a = A[bp.id]; if (!a) return; any = true;
+        var ans = a.a || [], p0 = view(bp, ans.length && ans[0].ver != null ? ans[0].ver : a.v), body = "", lastK = -1, lastVer = null;
+        ans.forEach(function (e) {
+          if (e.r) {
+            var nv = bp.variants && e.ver != null && e.ver !== lastVer;
+            body += '<div class="ans-reset">기회를 다 써서 처음부터 다시 풀었습니다' + (nv ? " · 숫자가 바뀐 문제:" : "") + "</div>" + (nv ? '<div class="q text">' + view(bp, e.ver).text + "</div>" : "");
+            lastK = -1; return;
+          }
+          var p = view(bp, e.ver != null ? e.ver : a.v), step = p.steps[e.k]; if (!step) return;
+          if (e.k !== lastK || e.ver !== lastVer) body += '<div class="ans-q" style="' + sc(e.k) + '"><i>' + MARK[e.k] + "</i><span>" + stripMark(step.p) + "</span></div>";
+          lastK = e.k; lastVer = e.ver;
+          var line, tag = "";
+          if (e.o != null) {
+            line = step.o[e.o] != null ? optHtml(step.o[e.o]) : "?";
+            if (!e.ok && step.tg && step.tg[e.o]) tag = step.tg[e.o];
+          } else {
+            line = step.f.map(function (f, i) {
+              var v = (e.v || [])[i], good = same(v, f[1]), tr = f[2] || {};
+              if (!good && !tag) Object.keys(tr).forEach(function (key) { if (!tag && same(v, key)) tag = tr[key][0]; });
+              return '<span class="mpc ' + (good ? "" : "bad") + '">' + M(f[0] + "=" + (parse(v) ? texNum(v) : "\\text{" + esc(v || "?") + "}")) + "</span>";
+            }).join(" &nbsp; ");
+          }
+          body += '<div class="ans-a ' + (e.ok ? "ok" : "no") + '"><b>' + (e.ok ? "✓" : "✗") + "</b><div>" + line + (tag ? ' <span class="tag">' + esc(MIS[tag] || tag) + "</span>" : "") + "</div></div>";
+        });
+        if (!ans.length && a.l) a.l.forEach(function (v, k) { body += '<div class="ans-a ok"><b>✓</b><div>' + MARK[k] + " " + MX(v) + "</div></div>"; });
+        var wrong = ans.filter(function (e) { return !e.ok && !e.r; }).length;
+        h += '<details class="ans-card"' + (wrong ? " open" : "") + "><summary><b>" + c.name + " · " + esc(bp.road) + '</b><span class="badge' + (a.d ? " ok" : "") + '">' + (a.d ? "완료" : "푸는 중") + "</span>" +
+          (wrong ? '<span class="badge">틀린 답 ' + wrong + "번</span>" : "") + (bp.variants ? "<small>숫자 " + ((a.v || 0) + 1) + "번</small>" : "") + "</summary>" +
+          '<div class="q text">' + p0.text + "</div>" + (body || '<p class="note-line">아직 낸 답이 없습니다.</p>') + "</details>";
+      });
+    });
+    if (!any) h += '<p class="note-line">아직 푼 문제가 없습니다.</p>';
+    return h + '<p class="note-line">틀린 답이 있는 문제는 펼쳐서 보여 줍니다. 문제 이름을 누르면 접거나 펼칩니다.</p></div>';
+  }
+  /* 학생 한 명의 소문제별 첫 시도: {문제: [1(맞음)|0(틀림), …]} . 다시 풀기 뒤의 시도는 세지 않는다 */
+  function firstTries(stu) {
+    var out = {}, A = stu.ans || {};
+    Object.keys(A).forEach(function (id) {
+      var seen = {}, r = [];
+      (A[id].a || []).forEach(function (e) { if (e.r || e.k == null || seen[e.k]) return; seen[e.k] = 1; r[e.k] = e.ok ? 1 : 0; });
+      out[id] = r;
+    });
+    return out;
+  }
+  function ftPct(stu) {
+    var ok = 0, n = 0, ft = firstTries(stu);
+    Object.keys(ft).forEach(function (id) { ft[id].forEach(function (v) { if (v != null) { n++; ok += v; } }); });
+    return n ? '<span class="pctx"><b>' + Math.round(ok * 100 / n) + "%</b><small>(" + ok + "/" + n + ")</small></span>" : "—";
+  }
+  function tagsOf(s) {
+    var o = {};
+    Object.keys(s.it || {}).forEach(function (id) { var tg = s.it[id][4] || {}; Object.keys(tg).forEach(function (t) { o[t] = (o[t] || 0) + (Number(tg[t]) || 0); }); });
+    return o;
+  }
+  /* 오개념 유형: 학생이 고른 오답·입력한 오답을 미리 정해 둔 착각 유형으로 모은다 */
+  function misHtml(list, scope) {
+    var rows = Object.keys(MIS).map(function (t) {
+      var r = { t: t, n: 0, cnt: 0, items: {} };
+      list.forEach(function (s) {
+        var hit = 0;
+        Object.keys(s.it || {}).forEach(function (id) { var v = (s.it[id][4] || {})[t]; if (v) { hit += v; r.items[id] = (r.items[id] || 0) + v; } });
+        if (hit) { r.n++; r.cnt += hit; }
+      });
+      return r;
+    }).filter(function (r) { return r.n; }).sort(function (a, b) { return b.n - a.n || b.cnt - a.cnt; });
+    var h = "<h2>오개념 유형 <small>" + esc(scope) + "</small></h2>";
+    if (!rows.length) return h + '<p class="note-line">아직 기록된 오개념이 없습니다.</p>';
+    return h + '<p class="note-line">학생이 고르거나 입력한 오답을 착각의 종류별로 모았습니다. 찍어서 고른 오답도 섞여 있으니 문항별 첫 시도 정답률과 함께 보세요. ‘학생 수’는 그 착각을 한 번이라도 보인 학생 수입니다. 다음 시간 정리할 때 위쪽부터 다루세요.</p>' +
+      '<div class="tbl-wrap"><table class="list items"><thead><tr><th>오개념</th><th>학생 수</th><th>횟수</th><th>많이 나온 문제</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var pct = list.length ? Math.round(r.n * 100 / list.length) : 0;
+        var top = Object.keys(r.items).sort(function (a, b) { return r.items[b] - r.items[a]; }).slice(0, 3).map(function (id) { var q = BYID[id]; return q ? CAMPS[q.camp].name + " · " + esc(q.road) + " <small>" + r.items[id] + "회</small>" : id; }).join("<br>");
+        return "<tr><th>" + esc(MIS[r.t]) + '</th><td><span class="pctx"><span class="meter"><i style="width:' + pct + '%"></i></span><b>' + r.n + "명</b><small>" + pct + "%</small></span></td><td>" + r.cnt + "회</td><td>" + top + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+  /* 문항별 오답률: 도전한 학생 가운데 한 번이라도 틀린 학생의 비율. 판본(숫자)은 합쳐서 센다. */
+  function itemStats(list) {
+    var rows = [];
+    CAMPS.forEach(function (c) {
+      c.probs.forEach(function (bp) {
+        var p = view(bp, 0), r = { label: c.name + " · " + bp.road, q: p, n: 0, done: 0, bad: 0, miss: 0, steps: p.steps.map(function () { return 0; }), opts: {}, ft: p.steps.map(function () { return [0, 0]; }) };
+        list.forEach(function (s) {
+          var f1 = firstTries(s)[p.id]; if (f1) f1.forEach(function (v, k) { if (v != null && r.ft[k]) { r.ft[k][1]++; r.ft[k][0] += v; } });
+          var v = s.it && s.it[p.id]; if (!v) return;
+          r.n++; if (v[0]) r.done++; if (v[1] > 0) r.bad++; r.miss += v[1] || 0;
+          (v[2] || []).forEach(function (m, k) { if (m && k < r.steps.length) r.steps[k] += m; });
+          Object.keys(v[3] || {}).forEach(function (key) { r.opts[key] = (r.opts[key] || 0) + v[3][key]; });
+        });
+        rows.push(r);
+      });
+    });
+    CAMPS.forEach(function (c) {
+      var r = { label: "마지막 확인 · " + c.name, gate: c.key, n: 0, done: 0, bad: 0, miss: 0, steps: [], opts: {} };
+      list.forEach(function (s) { var v = s.g && s.g[c.key]; if (!v) return; r.n++; if (v[0]) r.done++; if (v[1] > 0) r.bad++; r.miss += v[1] || 0; });
+      rows.push(r);
+    });
+    return rows;
+  }
+  /* 소문제별 첫 시도 정답률. 50% 미만은 빨갛게(찍어서 통과했거나 아직 모르는 학생이 많다) */
+  function ftCell(r) {
+    if (!r.ft || !r.ft.some(function (x) { return x[1]; })) return "—";
+    return r.ft.map(function (x, k) { if (!x[1]) return ""; var pc = Math.round(x[0] * 100 / x[1]); return '<span class="ft' + (pc < 50 ? " hot" : "") + '">' + MARK[k] + " " + pc + "%</span>"; }).join("");
+  }
+  function itemsHtml(list, scope) {
+    var rows = itemStats(list).filter(function (r) { return r.n > 0; });
+    var h = "<h2>문항별 오답률 <small>" + esc(scope) + "</small></h2>";
+    if (!rows.length) return h + '<p class="note-line">아직 문제를 푼 기록이 없습니다.</p>';
+    if (adm.byBad) rows.sort(function (a, b) { return b.bad / b.n - a.bad / a.n || b.miss - a.miss; });
+    return h + '<div class="row"><p class="note-line">오답률은 그 문제에 도전한 학생 가운데 한 번이라도 틀린 학생의 비율입니다. 첫 시도 정답률은 소문제마다 처음 낸 답이 맞은 비율로, 50% 미만은 빨갛게 표시합니다(찍어서 통과한 학생이 섞여 있을 수 있는 곳). 학생마다 숫자가 다른 문제는 모두 합쳐 셉니다(선택지 내용은 첫 번째 판본 기준).</p>' +
+      '<button class="btn small" data-act="adminSort">' + (adm.byBad ? "학습 순서로 보기" : "오답률 높은 순으로 보기") + "</button></div>" +
+      '<div class="tbl-wrap"><table class="list items"><thead><tr><th>문항</th><th>문제</th><th>도전</th><th>오답률</th><th>첫 시도 정답률</th><th>평균 오답</th><th>많이 틀린 줄</th><th>가장 많이 고른 오답</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var pct = Math.round(r.bad * 100 / r.n), top = "", maxS = Math.max.apply(null, r.steps.concat([0]));
+        var stepTxt = r.q && r.q.steps.length > 1 ? r.steps.map(function (m, k) { return '<span class="ft' + (m && m === maxS ? " hot" : "") + '">' + MARK[k] + " " + m + "</span>"; }).join("") : "";
+        var best = null; Object.keys(r.opts).forEach(function (key) { if (!best || r.opts[key] > r.opts[best]) best = key; });
+        if (best && r.q) { var kv = best.split(":"), stp = r.q.steps[+kv[0]]; if (stp && stp.o && stp.o[+kv[1]]) top = '<span class="pick">' + MARK[+kv[0]] + " " + optHtml(stp.o[+kv[1]]) + "</span> <small>" + r.opts[best] + "회</small>"; }
+        return "<tr><th>" + esc(r.label) + '</th><td class="qcell">' + (r.q ? esc(r.q.short || "") : "핵심 정리 빈칸") + "</td><td>" + r.n + "명</td>" +
+          '<td><span class="pctx"><span class="meter"><i style="width:' + pct + '%"></i></span><b>' + pct + "%</b><small>(" + r.bad + "/" + r.n + ")</small></span></td><td>" + ftCell(r) + "</td><td>" + (r.miss / r.n).toFixed(1) + "회</td><td>" + stepTxt + "</td><td>" + top + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+
+  /* 삭제는 되돌릴 수 없으므로 한 번 더 확인받는다 */
+  function confirmDelete(names, all) {
+    var d = document.createElement("div");
+    d.className = "note"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "삭제 확인");
+    d.innerHTML = '<div class="note-in danger"><p class="kicker">되돌릴 수 없습니다</p><h2>' + (all ? "전체 학생 " + adm.data.length + "명을 삭제할까요?" : "선택한 학생 " + names.length + "명을 삭제할까요?") + "</h2>" +
+      '<p class="say">' + (all ? "모든 학생의 학습기록과 풀이기록이 시트에서 지워집니다." : esc(names.join(", "))) + "</p>" +
+      '<p class="memo">삭제된 학생은 다음에 입장할 때 처음부터 다시 시작합니다.</p>' +
+      '<label class="chk" for="delChk"><input type="checkbox" id="delChk"> 되돌릴 수 없음을 확인했습니다</label>' +
+      '<div class="row"><button class="btn danger solid" id="delGo" disabled>삭제</button><button class="btn" id="delNo">취소</button></div></div>';
+    document.body.appendChild(d);
+    var chk = d.querySelector("#delChk"), btn = d.querySelector("#delGo");
+    chk.addEventListener("change", function () { btn.disabled = !chk.checked; });
+    d.querySelector("#delNo").addEventListener("click", function () { d.remove(); });
+    btn.addEventListener("click", function () { d.remove(); adminDelete(names, all); });
+  }
+  function adminDelete(names, all) {
+    adm.busy = true; adm.err = ""; adm.msg = ""; render();
+    var req;
+    if (HAS) req = call("apiAdminDelete", { pw: adm.pw, all: !!all, who: names });
+    else {                                               /* 서버 연결 전: 예시 데이터에서만 지운다 */
+      var keep = all ? [] : adm.data.filter(function (s) { return names.indexOf(s.sid + " " + s.name) < 0; });
+      req = Promise.resolve({ ok: true, removed: adm.data.length - keep.length, students: keep });
+    }
+    req.then(function (r) {
+      adm.busy = false;
+      if (!r || !r.ok) { adm.err = (r && r.error) || "삭제하지 못했습니다."; render(); return; }
+      adm.data = r.students || []; adm.sel = {};
+      adm.msg = r.removed + "명을 삭제했습니다."; render();
+    }).catch(function () { adm.busy = false; adm.err = "접속하지 못했습니다. 삭제되지 않았을 수 있으니 새로 고침으로 확인하세요."; render(); });
+  }
+  function adminLoad(pw) {
+    adm.busy = true; adm.err = ""; render();
+    var req = HAS ? call("apiAdmin", pw) : Promise.resolve({ ok: true, students: sampleData() });
+    req.then(function (r) {
+      adm.busy = false;
+      if (!r || !r.ok) { adm.err = (r && r.error) || "불러오지 못했습니다."; if (!adm.data) adm.pw = ""; render(); return; }
+      adm.pw = pw; adm.data = r.students || []; adm.sel = {}; adm.msg = ""; render();
+    }).catch(function () { adm.busy = false; adm.err = "접속하지 못했습니다. 인터넷 연결을 확인하세요."; render(); });
+  }
+
+  function render() {
+    var wide = (S.view === "prob" && BYID[S.cur]) || S.view === "admin";
+    app.className = "wrap" + (wide ? " wide" : "");
+    app.classList.toggle("intro-view", S.view === "intro");
+    if (S.view === "learn" && !LEARN[S.cur]) S.view = "map";
+    app.innerHTML = S.view === "admin" ? vAdmin() : S.view === "map" ? vMap() : S.view === "learn" ? vLearn() : S.view === "final" ? vFinal() : S.view === "prob" && BYID[S.cur] ? vProb() : S.view === "record" ? vRecord() : vIntro();
+    typeset(); applyLock();
+    if (S.view === "prob") ui.fresh = false;                                  /* 들어오는 움직임은 한 번만(숫자를 누를 때마다 다시 움직이지 않게) */
+    if (S.view === "prob" && !S.tutPad && app.querySelector(".pad")) setTimeout(maybeTour, 250);
+  }
+
+  /* ---------- 축하 장면 ---------- */
+  function confetti(canvas, amount) {
+    var ctx = canvas.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2), W, H, t0 = 0, parts = [];
+    function size() { W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    size();
+    var cols = ["#E8505B", "#2FA36B", "#F2B705", "#FFFFFF", "#5AA9E6", "#FFFFFF"];
+    for (var i = 0; i < amount; i++) parts.push({ x: W / 2 + (Math.random() - .5) * W * .5, y: H * .45, vx: (Math.random() - .5) * 13, vy: -6 - Math.random() * 11,
+      s: 6 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[i % cols.length] });
+    function frame(t) {
+      if (!canvas.isConnected) return;
+      if (!t0) t0 = t; var el = t - t0;
+      ctx.clearRect(0, 0, W, H);
+      parts.forEach(function (p) {
+        p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = Math.max(0, 1 - el / 3200);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore();
+      });
+      if (el < 3200) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  /* kind: "start" 또는 통과한 단계 번호 */
+  function celebrate(kind) {
+    var old = document.querySelector(".cele"); if (old) old.remove();
+    var start = kind === "start", ci = start ? -1 : kind, c = start ? null : CAMPS[ci], ses = start ? S.ses : c.ses, list = inSes(ses), N = list.length;
+    var j = start ? 0 : list.indexOf(ci), from = start ? 0 : j, to = start ? 0 : j + 1, end = !start && isLast(ci);
+    var title = start ? ses + "차시 출발!" : end ? ses + "차시 배달 완료!" : c.name + " 배달 완료!";
+    var sub = start ? N + "단계를 지나 마지막 집까지 선물을 배달해 봅시다. 단계마다 개념을 먼저 보고 문제를 풉니다." :
+      end ? (ses === 1 ? "정적분으로 넓이 구하기를 모두 마쳤습니다." : "구간에 따른 정적분과 속도·거리를 모두 마쳤습니다.") + (passed(lastOf(ses === 1 ? 2 : 1)) ? " 두 차시 모두 완료!" : "") :
+      "다음은 ‘" + CAMPS[list[j + 1]].topic + "’입니다.";
+    var d = document.createElement("div");
+    d.className = "cele"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", title);
+    d.innerHTML = "<canvas></canvas><div class=\"cele-in\">" + sceneSvg(ses, from, from) +
+      '<p class="kicker">' + esc(S.name) + "</p><h2>" + title + '</h2><p class="altnum">' + to + " / " + N + ' 단계</p><p class="sub">' + sub + "</p>" +
+      '<button class="btn primary" data-act="celeClose">' + (start ? "출발" : "계속하기") + "</button></div>";
+    document.body.appendChild(d);
+    d.querySelector("[data-act=celeClose]").addEventListener("click", function () { d.remove(); if (!start) go("map"); else maybeTour(); });
+    setTimeout(function () {
+      var svg = d.querySelector("svg.sk"); if (!svg) return;
+      sleighTo(svg, ses, to);
+      if (to > from) {
+        var seg = svg.querySelector('[data-seg="' + (to - 1) + '"]'), nm = svg.querySelector('[data-name="' + (to - 1) + '"]'), hs = svg.querySelector('[data-house="' + (to - 1) + '"]');
+        setTimeout(function () { if (seg) seg.classList.add("on"); }, calm ? 0 : 500);
+        setTimeout(function () { if (hs) hs.classList.add("on", "pop"); if (nm) nm.classList.add("on"); }, calm ? 0 : 1250);
+      }
+      if (!start && !calm) setTimeout(function () { if (d.isConnected) confetti(d.querySelector("canvas"), end ? 220 : 110); }, 1100);
+    }, calm ? 0 : 450);
+    var b = d.querySelector(".btn"); if (b && b.focus) b.focus({ preventScroll: true });
+  }
+
+  /* ---------- 채점 ---------- */
+  function plain(v) { return String(v).replace(/\\\(|\\\)|\\displaystyle ?|\\text\{([^}]*)\}|\\tfrac\{([^}]*)\}\{([^}]*)\}/g, function (m0, a, n, dd) { return a != null ? a : n != null ? n + "/" + dd : ""; }); }
+  function workText(s) { return s.log.map(function (l, k) { return MARK[k] + " " + plain(l.v); }).join("\n"); }
+  function advance(p, s, entry) {
+    s.log.push(entry); s.step++; s.tries = 0; s.wrong = []; s.hint = false; s.hintOpen = false; s.why = "";
+    ui = freshUi(); ui.fresh = true; ui.moved = true; dirty = true;
+    if (s.step >= p.steps.length) {
+      s.done = true; s.score = p.pts; ui.fb = null;                 /* 감점 없음: 틀린 횟수는 기록만 한다 */
+      var ci = p.camp, ck = "c:" + CAMPS[ci].key, firstPass = probsPassed(ci) && !S.cele[ck];
+      if (firstPass) S.cele[ck] = Date.now();
+      queueSave({ camp: CAMPS[ci].name, id: p.id, ver: p.variants ? s.ver + 1 : "", result: "완료", score: s.score, miss: s.miss, work: workText(s) });
+      render();
+      if (firstPass && !isLast(ci)) setTimeout(function () { celebrate(ci); }, calm ? 0 : 500);
+      else if (firstPass) setTimeout(checkNote, calm ? 0 : 500);
+      return;
+    }
+    save(); render();
+    var pb = app.querySelector(".passbar");                                   /* 새 소문제의 머리가 화면 밖이면 보이게 */
+    if (pb && pb.scrollIntoView) pb.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+  }
+  function tagIt(s, tag) { if (!tag) return; s.tg = s.tg || {}; s.tg[tag] = (s.tg[tag] || 0) + 1; }
+  function missed(msg) {
+    var s = st(S.cur), p = view(BYID[S.cur]);
+    s.miss++; s.tries++; s.hint = true; ui.fb = ["no", msg]; ui.fresh = false; dirty = true; startLock();
+    s.ms = s.ms || []; s.ms[s.step] = (s.ms[s.step] || 0) + 1;                      /* 줄별 오답 수(관리자 통계용) */
+    if (s.tries >= lim(p.steps[s.step])) {
+      s.fail = true;
+      queueSave({ camp: CAMPS[p.camp].name, id: p.id, ver: p.variants ? s.ver + 1 : "", result: "기회 소진", score: 0, miss: s.miss, work: workText(s) });
+    }
+    save(); render();
+    var el = app.querySelector(".now"); if (el) el.classList.add("shake");
+  }
+  /* 기회를 다 쓴 뒤 다시 풀기: 숫자가 다른 판본으로 바꿔 답을 외워 통과하지 않게 한다 */
+  function restart() {
+    var s = st(S.cur), p = BYID[S.cur];
+    s.step = 0; s.log = []; s.tries = 0; s.wrong = []; s.hint = false; s.hintOpen = false; s.fail = false; s.why = ""; s.resets = (s.resets || 0) + 1;
+    rec(s, { r: 1 });
+    ui = freshUi(); dirty = true; save(); render(); window.scrollTo(0, 0);
+  }
+  /* 학생이 낸 답(맞은 답, 틀린 답 모두)을 차례대로 남긴다. 관리자 화면의 ‘답안 보기’에 쓴다.
+     {k: 소문제 번호, o: 고른 선택지 | v: 입력한 값들, ok: 맞음, r: 다시 시작 표시, ver: 숫자 판본} */
+  function rec(s, e) { s.att = s.att || []; if (s.att.length >= 80) return; if (s.ver != null) e.ver = s.ver; s.att.push(e); }
+  function pickOpt(i) {
+    if (lockLeft()) return;
+    var p = view(BYID[S.cur]), s = st(p.id), step = p.steps[s.step], o = step.o[0];
+    rec(s, i === 0 ? { k: s.step, o: 0, ok: 1 } : { k: s.step, o: i });
+    if (i === 0) advance(p, s, o.indexOf("T:") === 0 ? { k: "t", v: o.slice(2) } : { k: "m", v: o });
+    else {
+      s.wrong.push(i); s.why = (step.w && step.w[i]) || "";
+      s.wo = s.wo || {}; s.wo[s.step + ":" + i] = (s.wo[s.step + ":" + i] || 0) + 1;   /* 선택지별 오답 수 */
+      tagIt(s, step.tg && step.tg[i]);
+      missed("틀렸습니다. 아래 안내를 읽고 다시 골라 보세요.");
+    }
+  }
+  function checkNums() {
+    if (lockLeft()) return;
+    var p = view(BYID[S.cur]), s = st(p.id), step = p.steps[s.step], empty = false, bad = false, why = "";
+    step.f.forEach(function (f, i) { if (!ui.ok[i] && !ui.vals[i]) empty = true; });
+    if (empty) { ui.fb = ["no", "빈칸을 모두 채운 뒤 확인을 누르세요."]; render(); return; }
+    var badFmt = step.f.some(function (f, i) { return !ui.ok[i] && !parse(ui.vals[i]); });
+    if (badFmt) { ui.fb = ["no", "입력 형식을 확인하세요. 예: 4/3, -4"]; render(); return; }   /* 형식이 틀린 입력은 오답으로 세지 않는다 */
+    step.f.forEach(function (f, i) {
+      if (ui.ok[i]) return;
+      if (same(ui.vals[i], f[1])) { ui.ok[i] = true; ui.no[i] = false; return; }
+      ui.no[i] = true; bad = true;
+      var tr = f[2] || {};
+      Object.keys(tr).forEach(function (k) { if (same(ui.vals[i], k) && !why) { why = tr[k][1]; tagIt(s, tr[k][0]); } });
+    });
+    rec(s, bad ? { k: s.step, v: step.f.map(function (_, i) { return String(ui.vals[i] || ""); }) } : { k: s.step, v: step.f.map(function (_, i) { return String(ui.vals[i] || ""); }), ok: 1 });
+    if (bad) {
+      ui.active = ui.no.indexOf(true); s.why = why;
+      missed(why ? "틀렸습니다. 아래 안내를 읽고 빨간 칸을 다시 계산해 보세요." : "틀렸습니다. 빨간 칸을 다시 계산해 보세요."); return;
+    }
+    advance(p, s, { k: "m", v: step.full || step.f.map(function (f) { return f[0] + " = " + texNum(f[1]); }).join(",\\quad ") });
+  }
+  function pressKey(k) {
+    var bp = BYID[S.cur]; if (!bp) return; var s = st(bp.id); if (s.done || s.fail) return;
+    var p = view(bp), step = p.steps[s.step]; if (step.t !== "nums") return;
+    if (k === "go") return checkNums();
+    var i = ui.active;
+    if (ui.ok[i]) { i = -1; step.f.forEach(function (_, j) { if (i < 0 && !ui.ok[j]) i = j; }); if (i < 0) return; ui.active = i; }
+    var v = ui.vals[i] || "";
+    if (ui.no[i]) { ui.no[i] = false; if (k !== "⌫") v = ""; }
+    if (k === "⌫") v = v.slice(0, -1);
+    else if (k === "-") v = v.charAt(0) === "-" ? v.slice(1) : "-" + v;
+    else if (k === "/") { if (v && v !== "-" && v.indexOf("/") < 0) v += "/"; }
+    else if (v.length < 8) v += k;
+    ui.vals[i] = v; ui.fb = null; render();
+  }
+
+  /* ---------- 입장 ---------- */
+  function join(ses) {
+    ses = SES.indexOf(ses) >= 0 ? ses : S.ses || 1; joinSes = ses;
+    var sid = document.getElementById("idInput").value.replace(/\D/g, ""), sname = document.getElementById("nameInput").value.replace(/\s+/g, " ").trim();
+    S.sid = sid; S.sname = sname;
+    if (!/^\d{5}$/.test(sid)) { joinErr = "학번 5자리를 숫자로 입력하세요. (예: 2학년 1반 1번 → 20101)"; joinForce = ""; render(); return; }
+    if (sname.length < 2) { joinErr = "이름을 입력하세요."; joinForce = ""; render(); return; }
+    var name = sid + " " + sname, force = joinForce === name;
+    joining = true; joinErr = ""; if (S.name !== name) { S = fresh(name); S.sid = sid; S.sname = sname; } render();
+    var req = HAS ? call("apiJoin", { name: name, force: force }) : Promise.resolve({ ok: true, name: name, demo: true, state: null, cfg: CFG });
+    req.then(function (r) {
+      if (r && r.dup) {                                   /* 같은 학번에 다른 이름의 기록이 있다: 한 번 더 누르면 입장 */
+        joining = false; joinForce = name;
+        joinErr = "이 학번으로 다른 이름의 기록이 이미 있습니다. 학번과 이름을 다시 확인하세요. 맞다면 ‘이대로 입장’을 누르세요.";
+        render(); return;
+      }
+      if (!r || !r.ok) throw new Error("join");
+      joinForce = "";
+      CFG = withDefaults(r.cfg);
+      var server = null; try { server = r.state ? JSON.parse(r.state) : null; } catch (e) {}
+      var local = S, push = false;
+      if (!r.demo) {
+        if (server && (server.rev || 0) >= (local.rev || 0)) S = server;          /* 다른 기기에서 이어 하기 */
+        else if (!server && local.synced) S = fresh(r.name);                      /* 선생님이 기록을 지운 경우 */
+        else push = local.rev > 0;                                                /* 이 기기의 기록이 더 새로움 */
+      }
+      S.name = r.name; S.sid = sid; S.sname = sname; S.ses = ses; norm(); joining = false;
+      if (!S.start) S.start = Date.now();
+      S.sesStart = S.sesStart || {};
+      var first = !S.sesStart[ses]; if (first) S.sesStart[ses] = Date.now();
+      S.view = "map"; save(); ui = freshUi(); render(); window.scrollTo(0, 0);
+      if (first) { queueSave(); celebrate("start"); } else if (push || S.outbox.length) queueSave();
+      else { var el = app.querySelector(".camp.open"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "center" }); }
+      if (!first) { checkNote(); maybeTour(); }            /* 밀린 핵심 정리와 아직 못 본 안내를 차례로 */
+    }).catch(function () { joining = false; joinErr = "접속하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요."; render(); });
+  }
+
+  /* ---------- 입력 ---------- */
+  app.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b || b.disabled) return;
+    var d = b.dataset;
+    if (d.act === "start") join(+d.ses || 1);
+    else if (d.sesGo) { S.ses = +d.sesGo; exOpen = {}; save(); go("map"); window.scrollTo(0, 0); }
+    else if (d.act === "admin") { adm.err = ""; S.view = "admin"; render(); window.scrollTo(0, 0); }
+    else if (d.act === "adminExit") { adm = freshAdm(); S.view = "intro"; render(); }
+    else if (d.act === "adminLogin") { var pw = document.getElementById("adminPw").value; if (!pw) { adm.err = "비밀번호를 입력하세요."; render(); } else adminLoad(pw); }
+    else if (d.act === "adminRefresh") adminLoad(adm.pw);
+    else if (d.act === "adminSort") { adm.byBad = !adm.byBad; render(); }
+    else if (d.act === "adminDelAll") confirmDelete([], true);
+    else if (d.act === "adminDelSel") { var picked = Object.keys(adm.sel).filter(function (k) { return adm.sel[k] && adm.data.some(function (x) { return x.sid + " " + x.name === k; }); }); if (picked.length) confirmDelete(picked, false); }
+    else if (d.cls) { adm.open = adm.open === d.cls ? null : d.cls; adm.stu = null; adm.sel = {}; adm.msg = ""; render(); }
+    else if (d.stu) { adm.stu = adm.stu === d.stu ? null : d.stu; render(); var ap = document.getElementById("ansPanel"); if (ap && ap.scrollIntoView) ap.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" }); }
+    else if (d.learn) { go("learn", d.learn); }
+    else if (d.act === "lnext" || d.act === "lprev") { ui.page += d.act === "lnext" ? 1 : -1; render(); window.scrollTo(0, 0); }
+    else if (d.act === "ldone") {
+      var lc = S.cur, firstL = !S.learn[lc];
+      if (firstL) { S.learn[lc] = Date.now(); queueSave({ camp: CAMPS[BYKEY[lc]].name, id: "개념", ver: "", result: "개념 보기 완료", score: 0, miss: 0, work: "" }); }
+      go("map");
+    }
+    else if (d.act === "final") go("final");
+    else if (d.gate) checkGate(d.gate);
+    else if (d.act === "map") go("map");
+    else if (d.act === "record") go("record");
+    else if (d.act === "restart") restart();
+    else if (d.act === "hint") { var hs = st(S.cur); hs.hintOpen = true; hs.hints = (hs.hints || 0) + 1; dirty = true; save(); render(); }
+    else if (d.ex != null) { exOpen[d.ex] = true; render(); }
+    else if (d.prob) {
+      var np = BYID[d.prob]; if (!np || (!probOpen(np) && !isDone(np))) return;
+      st(d.prob); go("prob", d.prob);
+    }
+    else if (d.opt != null) pickOpt(+d.opt);
+    else if (d.field != null) { if (!ui.ok[+d.field]) { ui.active = +d.field; render(); } }
+    else if (d.key) pressKey(d.key);
+  });
+  app.addEventListener("input", function (e) {
+    var b = e.target.dataset.blank; if (b) { var kv = b.split(":"), fv = finOf(CAMPS[BYKEY[kv[0]]].ses).vals; (fv[kv[0]] = fv[kv[0]] || [])[+kv[1]] = e.target.value; e.target.classList.remove("no"); save(); }
+  });
+  app.addEventListener("change", function (e) {
+    var w = e.target.dataset && e.target.dataset.sel; if (!w) return;
+    adm.sel[w] = e.target.checked; adm.msg = ""; render();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (document.querySelector(".cele, .note, .tour")) return;
+    if (S.view === "admin") { if (e.key === "Enter" && e.target.id === "adminPw") { var lb = app.querySelector("[data-act=adminLogin]"); if (lb) lb.click(); } return; }
+    if (S.view === "final") { if (e.key === "Enter" && e.target.dataset.blank) checkGate(e.target.dataset.blank.split(":")[0]); return; }
+    if (S.view === "intro") { if (e.key === "Enter" && !joining) join(); return; }
+    if (S.view !== "prob" || e.target.tagName === "INPUT") return;
+    if (/^[0-9]$/.test(e.key) || e.key === "-" || e.key === "/") { pressKey(e.key); e.preventDefault(); }
+    else if (e.key === "Backspace") { pressKey("⌫"); e.preventDefault(); }
+    else if (e.key === "Enter" && !e.target.closest("button")) pressKey("go");
+  });
+  window.addEventListener("pagehide", function () { if (dirty) queueSave(); });
+
+  render();
+})();
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+</body>
+</html>
