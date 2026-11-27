@@ -118,6 +118,13 @@
   }
   function optHtml(o) { return o.indexOf("T:") === 0 ? o.slice(2) : MX(o); }
   function qHtml(p) { return '<div class="q text">' + p.text + "</div>" + (p.fig ? figHtml(p.fig) : ""); }
+  /* 맞힌 소문제 뒤에 나타나는 그래프: upto 앞의 소문제 가운데 rev(그림)가 있는 마지막 것. 방금 맞혀 새로 나타나면 색칠이 차오른다 */
+  function revHtml(p, upto, fresh) {
+    var k = -1;
+    for (var i = 0; i < Math.min(upto, p.steps.length); i++) if (p.steps[i].rev) k = i;
+    if (k < 0) return "";
+    return '<div class="fig rev' + (fresh && k === upto - 1 ? " new" : "") + '"><p class="rev-cap">✓ ' + MARK[k] + "번을 맞혀서 그래프가 열렸습니다</p>" + window.PLOT(p.steps[k].rev) + "</div>";
+  }
   function typeset(el) { if (window.__mjReady && MathJax.typesetPromise) MathJax.typesetPromise([el || app]).catch(function () {}); }
   window.__typeset = function () { typeset(); };
   function shuffle(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); for (i = n - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -424,7 +431,7 @@
   function vProb() {
     var p = view(BYID[S.cur]), s = st(p.id), c = CAMPS[p.camp];
     var left = '<div class="card"><div class="meta"><span>' + c.name + " · " + c.topic + " · " + esc(p.road) + "</span>" +
-      '<span class="miss">' + (s.miss ? "틀린 횟수 " + s.miss + "회" : "") + "</span></div>" + qHtml(p) +
+      '<span class="miss">' + (s.miss ? "틀린 횟수 " + s.miss + "회" : "") + "</span></div>" + qHtml(p) + revHtml(p, s.done ? p.steps.length : s.step, ui.fresh) +
       (s.log.length ? '<div class="log"><h3>푼 소문제</h3>' + logHtml(s, ui.fresh, p) + "</div>" : "") + "</div>";
     var right;
     if (s.done) {
@@ -478,7 +485,7 @@
         var s = S.probs[bp.id]; if (!s || !s.done) return;
         var p = view(bp);
         h += '<div class="rec"><div class="rec-head">' + c.name + " · " + c.topic + " · " + esc(p.road) + "<span>" + s.score + "점 · 틀린 횟수 " + s.miss + "회" + (s.hints ? " · 힌트 " + s.hints + "회" : "") +
-          (s.resets ? " · 다시 풀기 " + s.resets + "회" : "") + "</span></div>" + '<div class="q text">' + p.text + "</div>" + logHtml(s, false, p) + "</div>";
+          (s.resets ? " · 다시 풀기 " + s.resets + "회" : "") + "</span></div>" + '<div class="q text">' + p.text + "</div>" + (p.fig ? figHtml(p.fig) : "") + revHtml(p, p.steps.length, false) + logHtml(s, false, p) + "</div>";
       });
     });
     return h + "</div>";

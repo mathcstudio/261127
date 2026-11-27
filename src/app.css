@@ -556,3 +556,15 @@ mjx-container[jax="SVG"][display="true"] { overflow: visible; }
 .pl-lab { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 13px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .pl-lab.c0 { fill: var(--accent); } .pl-lab.c1 { fill: var(--flag); } .pl-lab.c2 { fill: var(--blue); } .pl-lab.c3 { fill: var(--gold); }
 .pl-area { font-family: var(--display); font-size: 16px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+
+/* 맞힌 뒤 열리는 그래프: 적분 구간이 드러나게 */
+.fig.rev { flex-direction: column; align-items: stretch; gap: 4px; border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 18px; padding: 8px 10px 10px; margin-top: 6px; background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+.rev-cap { margin: 0; font-size: 14px; font-weight: 700; color: var(--accent); }
+.fig.rev.new { animation: revin .5s ease-out; }
+.fig.rev.new .pl-fill { animation: fillin 1.1s ease-out .25s both; }
+@keyframes revin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fillin { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fig.rev.new, .fig.rev.new .pl-fill { animation: none; } }
+.pl-guide.strong { stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 5 3; }
+.pl-int text { font-family: Georgia, "Times New Roman", serif; font-size: 20px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.pl-int text.lim { font-size: 11px; }

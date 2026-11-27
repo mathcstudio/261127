@@ -27,6 +27,7 @@
   var D = function (t) { return "\\(\\displaystyle " + t + "\\)"; };
   var m = function (t) { return "\\(" + t + "\\)"; };
   var P = window.PLOT;
+  var sq = function (x) { return x * x; };
   function fig(spec) { return '<div class="fig">' + P(spec) + "</div>"; }
   /* 함정 목록을 만든다. 정답과 같은 값, 이미 넣은 값은 건너뛴다 */
   function traps(ans, list) {
@@ -444,6 +445,77 @@
         f: [["\\int_{0}^{5}|v(t)|\\,dt", "19/4", traps("19/4", [["17/4", "dist", "위치의 변화량을 구했습니다. 움직인 거리는 모두 더합니다."]])]], h: "\\(\\tfrac92+\\tfrac14\\)", ask: ASK_DIST }
     ] };
 
+  /* ───────── 맞힌 뒤 열리는 그래프(rev) ─────────
+     그 소문제를 맞히면 문제 아래에 나타나 이후 소문제 내내 보인다. 적분 구간의 끝은 눈금과 점선으로,
+     구간을 나누는 곳은 진한 점선으로, 칠한 조각마다 ∫(아래끝→위끝)을 적는다.
+     아직 구하지 않은 값은 적지 않고, 답이 되는 값은 문자(a)로 두었다가 마지막 소문제에서 수로 바꾼다. */
+  function cub(a, b, c, d) { return function (x) { return ((a * x + b) * x + c) * x + d; }; }
+  var f06 = function (x) { return x * x * x * x - 4 * x * x; };
+  T06.steps[1].rev = { x: [-2.8, 2.8], y: [-4.9, 2.4], aria: "y=x⁴−4x² 와 x축 사이. −2부터 2까지 x축 아래쪽이 색칠되어 있다",
+    fills: [{ top: 0, bot: f06, a: -2, b: 2, c: 1, int: ["-2", "2"], at: [-1.3, -1.6] }],
+    fns: [{ f: f06, c: 1, lab: "y=x⁴−4x²", at: [0.3, 1.5] }], xt: [[-2, "−2", 1], [2, "2", 1]] };
+  var f07 = function (x) { return -x * x * x; };
+  function R07(L) { return { x: [-3.8, 3.9], y: [-31, 31], aria: "y=−x³. −3부터 0까지는 x축 위쪽, 0부터 " + L + "까지는 x축 아래쪽이 색칠되어 있다",
+    fills: [{ top: f07, bot: 0, a: -3, b: 0, c: 0, int: ["-3", "0"], at: [-2.0, 4] }, { top: 0, bot: f07, a: 0, b: 3, c: 1, int: ["0", L], at: [2.0, -9] }],
+    fns: [{ f: f07, c: 0, lab: "y=−x³", at: [0.35, 20] }], guides: [[-3, 0, -3, 27], [3, 0, 3, -27]], xt: [[-3, "−3"], [3, L, 1]] }; }
+  T07.steps[0].rev = R07("a"); T07.steps[3].rev = R07("3");
+  var f11 = function (x) { return -(x - 2) * (x - 2) + 10; };
+  T11.steps[2].rev = { x: [-2.2, 4.4], y: [-1, 12], aria: "y=x² 와 y=f(x) 사이. −1부터 3까지 색칠되어 있다",
+    fills: [{ top: f11, bot: sq, a: -1, b: 3, c: 2, int: ["-1", "3"], at: [0.9, 5] }],
+    fns: [{ f: sq, c: 0, lab: "y=x²", at: [-2.1, 6.2] }, { f: f11, c: 1, lab: "y=f(x)", at: [2.3, 11.1] }], guides: [[-1, 0, -1, 1], [3, 0, 3, 9]], xt: [[-1, "−1"], [3, "3"]] };
+  function R12(L) { var u = function (x) { return x * x - 2 * x; }, v = function (x) { return 2 * x - x * x; };
+    return { x: [-0.9, 2.9], y: [-1.6, 1.6], aria: "두 포물선 사이. 0부터 " + L + "까지 색칠되어 있다",
+      fills: [{ top: v, bot: u, a: 0, b: 2, c: 2, int: ["0", L], at: [0.85, 0] }],
+      fns: [{ f: u, c: 0, lab: "y=x²−ax", at: [2.3, 1.3] }, { f: v, c: 1, lab: "y=ax−x²", at: [2.15, -1.25] }], xt: [[2, L]] }; }
+  T12.steps[1].rev = R12("a"); T12.steps[3].rev = R12("2");
+  var c10 = cub(1, 0, 0, 1), l10 = function (x) { return 3 * x - 1; };
+  T10.steps[2].rev = { x: [-2.7, 1.9], y: [-8.5, 6.5], aria: "y=x³+1 과 접선 y=3x−1 사이. −2부터 1까지 색칠되어 있다",
+    fills: [{ top: c10, bot: l10, a: -2, b: 1, c: 2, int: ["-2", "1"], at: [-0.9, -1.6] }],
+    fns: [{ f: c10, c: 0, lab: "y=x³+1", at: [0.15, 5.4] }, { f: l10, c: 1, lab: "y=3x−1", at: [1.05, -4.6] }],
+    guides: [[-2, 0, -2, -7], [1, 0, 1, 2]], xt: [[-2, "−2", 1], [1, "1"]], pts: [[1, 2, "접점", -30, -8]] };
+  var f14u = function (x) { return (x + 2) * (x - 2) * (x - 2); };
+  U14.steps[2].rev = { x: [-2.8, 3.3], y: [-3, 11], aria: "y=(x+2)(x−2)² 과 x축 사이. −2부터 2까지 색칠되어 있다",
+    fills: [{ top: f14u, a: -2, b: 2, c: 0, int: ["-2", "2"], at: [-0.6, 3.5] }],
+    fns: [{ f: f14u, c: 0, lab: "y=f(x)", at: [2.45, 5] }], xt: [[-2, "−2"], [2, "2"]] };
+  var u23a = function (x) { return 2 * x * x * x; }, u23b = function (x) { return -2 * x * x * x; };
+  U23.steps[0].rev = { x: [-0.5, 1.6], y: [-2.6, 2.6], aria: "y=8kx³ 과 y=−x³/(2k), 직선 x=1 사이. 0부터 1까지 색칠되어 있다(모양만)",
+    fills: [{ top: u23a, bot: u23b, a: 0, b: 1, c: 2, int: ["0", "1"], at: [0.72, 0] }],
+    fns: [{ f: u23a, c: 0, lab: "y=8kx³", at: [1.06, 2.25] }, { f: u23b, c: 1, lab: "y=−x³/(2k)", at: [1.06, -2.35] }], guides: [[1, -2.5, 1, 2.5, 1]], xt: [[1, "1", 1]] };
+  var h09 = function (x) { return x * Math.abs(x - 3); }, l09 = function (x) { return 3 * x; };
+  T09.steps[2].rev = { x: [-0.8, 7.2], y: [-2, 20.5], aria: "y=x|x−3| 와 y=3x 사이. 0부터 3까지, 3부터 6까지 다른 색으로 칠해져 있다",
+    fills: [{ top: l09, bot: h09, a: 0, b: 3, c: 0, int: ["0", "3"], at: [1.9, 3.6] }, { top: l09, bot: h09, a: 3, b: 6, c: 2, int: ["3", "6"], at: [4.6, 10] }],
+    fns: [{ f: h09, c: 1, lab: "y=x|x−3|", at: [4.0, 1.2] }, { f: l09, c: 0, lab: "y=3x", at: [6.3, 19.5], anchor: "end" }],
+    guides: [[3, 0, 3, 9, 1], [6, 0, 6, 18]], xt: [[3, "3"], [6, "6"]] };
+  var q13 = function (x) { return -x * x + 2 * x + 2; }, l13 = function (x) { return 2 * x + 1; };
+  U13.steps[1].rev = { x: [-2.8, 2.1], y: [-7.3, 4.2], aria: "곡선과 직선 사이. −2부터 −1까지는 직선이 위, −1부터 1까지는 곡선이 위로 다른 색",
+    fills: [{ top: l13, bot: q13, a: -2, b: -1, c: 1, int: ["-2", "-1"], at: [-2.45, -2.4] }, { top: q13, bot: l13, a: -1, b: 1, c: 2, int: ["-1", "1"], at: [0, 1.2] }],
+    fns: [{ f: q13, c: 0, lab: "y=−x²+2x+2", at: [1.05, 3.55] }, { f: l13, c: 1, lab: "y=2x+1", at: [-1.2, -4.6] }],
+    guides: [[-2, 0, -2, -6], [-1, 0, -1, -1, 1], [1, 0, 1, 3]], xt: [[-2, "−2", 1], [-1, "−1", 1], [1, "1"]] };
+  var f15u = cub(1, -3, 2, 0);
+  function R15(L) { return { x: [-0.4, 2.6], y: [-0.6, 0.7], aria: "y=x(x−a)(x−2). 0부터 " + L + "까지 위쪽, " + L + "부터 2까지 아래쪽이 다른 색",
+    fills: [{ top: f15u, a: 0, b: 1, c: 0, int: ["0", L], at: [0.45, 0.14] }, { top: 0, bot: f15u, a: 1, b: 2, c: 1, int: [L, "2"], at: [1.55, -0.2] }],
+    fns: [{ f: f15u, c: 0, lab: "y=f(x)", at: [2.25, 0.55] }], xt: [[1, L], [2, "2", 1]] }; }
+  U15.steps[1].rev = R15("a"); U15.steps[3].rev = R15("1");
+  var v17 = function (t) { return t <= 20 ? t : 80 - 3 * t; };
+  T17.steps[2].rev = { x: [-2, 33], y: [-13, 23], xl: "t", yl: "v(t)", aria: "열기구의 속도 그래프. 0부터 20까지, 20부터 30까지 칠해져 있고 30분 가까이에서 속도가 음수가 된다",
+    fills: [{ top: v17, a: 0, b: 20, c: 0, int: ["0", "20"], at: [13, 4] }, { top: v17, a: 20, b: 80 / 3, c: 0, int: ["20", "30"], at: [24.6, 4] }, { top: 0, bot: v17, a: 80 / 3, b: 30, c: 1 }],
+    fns: [{ f: v17, a: 0, b: 31, c: 0 }], guides: [[20, 0, 20, 20], [30, 0, 30, -10]], xt: [[20, "20"], [30, "30", 1]], yt: [[20, "20"]] };
+  var v15 = function (t) { return 18 - 0.9 * t; };
+  T15.steps[0].rev = { x: [-1, 23], y: [-2.5, 21], xl: "t", yl: "v(t)", aria: "버스의 속도 그래프. 0부터 20까지 색칠된 삼각형",
+    fills: [{ top: v15, a: 0, b: 20, c: 0, int: ["0", "20"], at: [5.5, 5] }], fns: [{ f: v15, a: 0, b: 22, c: 0 }], xt: [[20, "20"]], yt: [[18, "18"]] };
+  var v24 = function (t) { return 30 - 10 * t; };
+  U24.steps[0].rev = { x: [-0.5, 7.8], y: [-44, 34], xl: "t", yl: "v(t)", aria: "물체의 속도 그래프. 0부터 3까지 위쪽, 3부터 7까지 아래쪽이 다른 색",
+    fills: [{ top: v24, a: 0, b: 3, c: 0, int: ["0", "3"], at: [0.95, 8] }, { top: 0, bot: v24, a: 3, b: 7, c: 1, int: ["3", "7"], at: [5.2, -12] }],
+    fns: [{ f: v24, a: 0, b: 7.2, c: 0 }], guides: [[7, 0, 7, -40]], xt: [[3, "3", 1], [7, "7", 1]], yt: [[30, "30"], [-40, "−40"]] };
+  var v19 = cub(0, -3, 6, 0);
+  U19.steps[1].rev = { x: [-0.4, 4.6], y: [-26, 7], xl: "t", yl: "v(t)", aria: "속도 v(t)=−3t²+6t. 0부터 2까지 위쪽, 2부터 4까지 아래쪽이 다른 색",
+    fills: [{ top: v19, a: 0, b: 2, c: 0, int: ["0", "2"], at: [1.0, -5] }, { top: 0, bot: v19, a: 2, b: 4, c: 1, int: ["2", "4"], at: [3.25, -6.5] }],
+    fns: [{ f: v19, a: 0, b: 4.2, c: 0 }], guides: [[4, 0, 4, -24]], xt: [[2, "2", 1], [4, "4", 1]] };
+  var v17u = cub(0, -3, 12, 0);
+  U17.steps[2].rev = { x: [-0.5, 7], y: [-40, 16], xl: "t", yl: "v(t)", aria: "속도 v(t)=−3t²+12t. 0부터 4까지 위쪽 넓이와 4부터 6까지 아래쪽 넓이가 같다",
+    fills: [{ top: v17u, a: 0, b: 4, c: 0, int: ["0", "4"], at: [1.9, 4] }, { top: 0, bot: v17u, a: 4, b: 6, c: 1, int: ["4", "6"], at: [5.25, -10] }],
+    fns: [{ f: v17u, a: 0, b: 6.3, c: 0 }], guides: [[6, 0, 6, -36]], xt: [[4, "4", 1], [6, "6", 1]] };
+
   window.CAMPS = [
     { key: "A", ses: 1, name: "1단계", topic: "곡선과 x축 사이의 넓이", tip: "x축과 만나는 점에서 나누고, x축 아래쪽은 −를 붙여 양수로 더한다",
       ex: "S=\\int_{a}^{b}|f(x)|\\,dx", tiers: [{ label: "확인 문제", ids: ["T06", "T07"] }], probs: [T06, T07] },
@@ -464,7 +536,6 @@
   ];
 
   /* ───────── 개념 설명(단계마다 문제 전에 넘겨 본다) ───────── */
-  var sq = function (x) { return x * x; };
   window.LEARN = {
     A: [
       { h: "x축 위쪽이면 그대로", body: "<p>곡선 " + m("y=f(x)") + "가 " + m("x") + "축 <b>위쪽</b>에 있으면 정적분이 바로 넓이입니다.</p>" +

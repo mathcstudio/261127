@@ -2,9 +2,10 @@
    PLOT(spec) → svg 문자열
    spec = {
      x: [왼쪽, 오른쪽], y: [아래, 위], w, h(화면 비율, 기본 320×240),
-     fills: [{ top, bot, a, b, c: 색 번호 0~3, lab, at: [x, y] }]   top/bot = 함수 | 수 | 점 목록 [[x, y]…]
+     fills: [{ top, bot, a, b, c: 색 번호 0~3, lab, int: ["아래끝", "위끝"], at: [x, y] }]   top/bot = 함수 | 수 | 점 목록 [[x, y]…]
+            int 가 있으면 at 자리에 ∫(아래끝→위끝) 표시를 적는다(적분 구간이 그림에 드러나게)
      fns:   [{ f, a, b, c: 색 번호, lab, at: [x, y], anchor }]        f = 함수 | 점 목록(꺾은선)
-     guides: [[x1, y1, x2, y2]…]  점선
+     guides: [[x1, y1, x2, y2, 진하게]…]  점선(다섯째 값이 참이면 구간을 나누는 진한 점선)
      xt: [[x, "글"]…], yt: [[y, "글"]…]  눈금 이름(축 위)
      pts: [[x, y, "글", dx, dy]…]  점과 이름
      xl, yl: 축 이름(기본 x, y), aria: 그림 설명
@@ -45,7 +46,7 @@
       '<text class="pl-ax" x="' + f1(X(ax) + 8) + '" y="14">' + esc(s.yl || "y") + "</text>";
     if (ax === 0 && ay === 0) h += '<text class="pl-num" x="' + f1(X(0) - 5) + '" y="' + f1(Y(0) + 15) + '" text-anchor="end">O</text>';
     /* 점선 */
-    (s.guides || []).forEach(function (q) { h += '<line class="pl-guide" x1="' + f1(X(q[0])) + '" y1="' + f1(Y(q[1])) + '" x2="' + f1(X(q[2])) + '" y2="' + f1(Y(q[3])) + '"/>'; });
+    (s.guides || []).forEach(function (q) { h += '<line class="pl-guide' + (q[4] ? " strong" : "") + '" x1="' + f1(X(q[0])) + '" y1="' + f1(Y(q[1])) + '" x2="' + f1(X(q[2])) + '" y2="' + f1(Y(q[3])) + '"/>'; });
     /* 그래프 */
     (s.fns || []).forEach(function (g) {
       var d = "";
@@ -64,7 +65,12 @@
         (p[2] ? '<text class="pl-num" x="' + f1(X(p[0]) + (p[3] || 6)) + '" y="' + f1(Y(p[1]) + (p[4] == null ? -6 : p[4])) + '">' + esc(p[2]) + "</text>" : "");
     });
     /* 이름표: 넓이 이름은 굵게, 그래프 이름은 기울여서 */
-    (s.fills || []).forEach(function (g) { if (g.lab) h += '<text class="pl-area" x="' + f1(X(g.at[0])) + '" y="' + f1(Y(g.at[1])) + '" text-anchor="middle">' + esc(g.lab) + "</text>"; });
+    (s.fills || []).forEach(function (g) {
+      if (g.int) {                                   /* ∫ 기호 오른쪽 위에 위끝, 오른쪽 아래에 아래끝 */
+        var ix = X(g.at[0]) - 8, iy = Y(g.at[1]) + 7, lo = String(g.int[0]).replace(/-/g, "−"), hi = String(g.int[1]).replace(/-/g, "−");
+        h += '<g class="pl-int"><text x="' + f1(ix) + '" y="' + f1(iy) + '">∫</text><text class="lim" x="' + f1(ix + 9) + '" y="' + f1(iy - 13) + '">' + esc(hi) + '</text><text class="lim" x="' + f1(ix + 6) + '" y="' + f1(iy + 5) + '">' + esc(lo) + "</text></g>";
+      } else if (g.lab) h += '<text class="pl-area" x="' + f1(X(g.at[0])) + '" y="' + f1(Y(g.at[1])) + '" text-anchor="middle">' + esc(g.lab) + "</text>";
+    });
     (s.fns || []).forEach(function (g) { if (g.lab) h += '<text class="pl-lab c' + (g.c || 0) + '" x="' + f1(X(g.at[0])) + '" y="' + f1(Y(g.at[1])) + '" text-anchor="' + (g.anchor || "start") + '">' + esc(g.lab) + "</text>"; });
     return '<svg class="plot" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(s.aria || "함수의 그래프") + '">' + h + "</svg>";
   };
