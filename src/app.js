@@ -125,7 +125,7 @@
     var k = -1;
     for (var i = 0; i < Math.min(upto, p.steps.length); i++) if (p.steps[i].rev) k = i;
     if (k < 0) return "";
-    return '<div class="fig rev' + (fresh && k === upto - 1 ? " new" : "") + '"><p class="rev-cap">✓ ' + MARK[k] + "번을 맞혀서 그래프가 열렸습니다</p>" + window.PLOT(p.steps[k].rev) + "</div>";
+    return '<div class="fig rev' + (fresh && k === upto - 1 ? " new" : "") + '"><p class="rev-cap">✓ ' + MARK[k] + "번을 맞혀서 그래프가 열렸습니다</p>" + (p.steps[k].rev.pair ? window.FIGPAIR(p.steps[k].rev.pair[0], p.steps[k].rev.pair[1], p.steps[k].rev.caps && p.steps[k].rev.caps[0], p.steps[k].rev.caps && p.steps[k].rev.caps[1]) : window.PLOT(p.steps[k].rev)) + "</div>";
   }
   function typeset(el) { if (window.__mjReady && MathJax.typesetPromise) MathJax.typesetPromise([el || app]).catch(function () {}); }
   window.__typeset = function () { typeset(); };
@@ -593,7 +593,7 @@
       if (!ok) {
         h += '<div class="blanks">' + n.blanks.map(function (_, i) {
           var v = (f.vals[c.key] || [])[i] || "";
-          return '<label for="bl' + c.key + i + '">' + BL[i] + '<input id="bl' + c.key + i + '" data-blank="' + c.key + ":" + i + '" maxlength="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(v) + '"' +
+          return '<label for="bl' + c.key + i + '">' + BL[i] + '<input id="bl' + c.key + i + '" data-blank="' + c.key + ":" + i + '" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(v) + '"' +
             (fb && fb.bad && fb.bad[i] ? ' class="no"' : "") + "></label>";
         }).join("") + '<button class="btn primary" data-gate="' + c.key + '" data-lockable data-label="확인">확인</button></div>' +
           '<p class="fb no" role="status">' + (fb ? fb.msg : "") + '</p><p class="wait" data-wait role="status"></p>';

@@ -8,6 +8,7 @@
      guides: [[x1, y1, x2, y2, 진하게]…]  점선(다섯째 값이 참이면 구간을 나누는 진한 점선)
      xt: [[x, "글"]…], yt: [[y, "글"]…]  눈금 이름(축 위)
      pts: [[x, y, "글", dx, dy]…]  점과 이름
+     segs: [[x, y1, y2, 색 번호]…]  굵은 세로 선분(두 그림에서 같은 길이를 짝지어 보일 때)
      xl, yl: 축 이름(기본 x, y), aria: 그림 설명
    } */
 (function () {
@@ -57,6 +58,8 @@
       }
       h += '<path class="pl-curve c' + (g.c || 0) + '" d="' + d + '" clip-path="url(#' + id + ')"/>';
     });
+    /* 짝지은 세로 선분 */
+    (s.segs || []).forEach(function (q) { h += '<line class="pl-seg s' + (q[3] || 0) + '" x1="' + f1(X(q[0])) + '" y1="' + f1(Y(q[1])) + '" x2="' + f1(X(q[0])) + '" y2="' + f1(Y(q[2])) + '"/>'; });
     /* 눈금 이름 */
     (s.xt || []).forEach(function (t) { h += '<line class="pl-tick" x1="' + f1(X(t[0])) + '" y1="' + f1(Y(ay) - 3) + '" x2="' + f1(X(t[0])) + '" y2="' + f1(Y(ay) + 3) + '"/><text class="pl-num" x="' + f1(X(t[0])) + '" y="' + f1(Y(ay) + (t[2] ? -7 : 16)) + '" text-anchor="middle">' + esc(t[1]) + "</text>"; });
     (s.yt || []).forEach(function (t) { h += '<line class="pl-tick" x1="' + f1(X(ax) - 3) + '" y1="' + f1(Y(t[0])) + '" x2="' + f1(X(ax) + 3) + '" y2="' + f1(Y(t[0])) + '"/><text class="pl-num" x="' + f1(X(ax) - 6) + '" y="' + f1(Y(t[0]) + 4) + '" text-anchor="end">' + esc(t[1]) + "</text>"; });
@@ -73,5 +76,10 @@
     });
     (s.fns || []).forEach(function (g) { if (g.lab) h += '<text class="pl-lab c' + (g.c || 0) + '" x="' + f1(X(g.at[0])) + '" y="' + f1(Y(g.at[1])) + '" text-anchor="' + (g.anchor || "start") + '">' + esc(g.lab) + "</text>"; });
     return '<svg class="plot" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(s.aria || "함수의 그래프") + '">' + h + "</svg>";
+  };
+  /* 두 그림 나란히: 왼쪽 두 곡선 사이 넓이, 오른쪽 y=f(x)−g(x)와 x축 사이 넓이 */
+  window.FIGPAIR = function (l, r, capL, capR) {
+    return '<div class="fig-pair"><figure><figcaption>' + esc(capL || "두 곡선 사이의 넓이") + "</figcaption>" + window.PLOT(l) + "</figure>" +
+      '<figure><figcaption>' + esc(capR || "y=f(x)−g(x)와 x축 사이의 넓이") + "</figcaption>" + window.PLOT(r) + "</figure></div>";
   };
 })();

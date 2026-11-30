@@ -583,3 +583,10 @@ mjx-container[jax="SVG"][display="true"] { overflow: visible; }
 .rd-tick { stroke: #6E8399; stroke-width: 1.2; }
 .rd-num { font-family: Georgia, "Times New Roman", serif; font-size: 9.5px; fill: #6E8399; text-anchor: middle; }
 .sk.rd .sk-name { font-size: 9.5px; }
+
+/* 두 그림 나란히(두 곡선 사이 ↔ y=f(x)−g(x)와 x축 사이) */
+.fig-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; width: 100%; }
+.fig-pair figure { margin: 0; min-width: 0; }
+.fig-pair figcaption { font-size: 13px; font-weight: 700; color: var(--muted); text-align: center; margin-bottom: 2px; }
+.pl-seg { stroke-width: 3.2; stroke-linecap: round; }
+.pl-seg.s0 { stroke: var(--gold); } .pl-seg.s1 { stroke: #8E5BD0; } .pl-seg.s2 { stroke: var(--flag); }
