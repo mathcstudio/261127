@@ -618,8 +618,31 @@
       { h: "역함수: y=x 에 대한 대칭", body: "<p>함수와 그 역함수의 그래프는 <b>직선 " + m("y=x") + "에 대하여 대칭</b>입니다. 그래서 두 그래프 사이의 넓이는 직선 " + m("y=x") + "로 똑같이 둘로 나뉩니다.</p>" +
         fig({ x: [-0.6, 7.2], y: [-0.6, 7.2], h: 230, aria: "y=f(x), y=g(x), y=x. f와 y=x 사이와 y=x와 g 사이가 서로 다른 색", fills: [{ top: fInv, bot: function (x) { return x; }, a: 1, b: 6, c: 0 }, { top: function (x) { return x; }, bot: gInv, a: 1, b: 6, c: 1 }], fns: [{ f: fInv, a: 1, b: 7, c: 0, lab: "y=f(x)", at: [1.2, 5.7] }, { f: gInv, a: 1, b: 6.35, c: 1, lab: "y=g(x)", at: [3.8, 1.0] }, { f: function (x) { return x; }, a: -0.4, b: 7, c: 2, lab: "y=x", at: [6.9, 6.2], anchor: "end" }] }) +
         "<div class=\"big\">" + D("S=2\\int_{a}^{b}\\{f(x)-x\\}\\,dx") + "</div>" },
-      { h: "넓이를 접어서 옮기기", body: "<p>역함수 " + m("g") + " 아래의 넓이를 직선 " + m("y=x") + "로 접으면 " + m("f") + "와 " + m("y") + "축 사이의 넓이가 됩니다. 그래서 두 정적분을 더하면 <b>직사각형</b>이 될 때가 있습니다.</p>" +
-        "<div class=\"big\">" + D("\\int_{0}^{b}f(x)\\,dx+\\int_{f(0)}^{f(b)}g(x)\\,dx=b\\times f(b)") + "</div><p class=\"aside\">(단, " + m("f(0)\\ge0") + "이고 " + m("f") + "가 증가하는 함수일 때) 문제의 그림에서 직접 확인해 보세요.</p>" },
+      { h: "넓이를 접어서 옮기기", body: (function () {
+        /* 예: f(x)=½x²+1 (0≤x≤2), 역함수 g(x)=√(2(x−1)) (1≤x≤3). 네 그림은 같은 눈금이라 접은 모습을 비교할 수 있다 */
+        var f = function (x) { return x * x / 2 + 1; }, g = function (x) { return Math.sqrt(Math.max(0, 2 * (x - 1))); }, id = function (x) { return x; };
+        var V = { x: [-0.5, 3.8], y: [-0.5, 3.8], h: 220 }, r2 = Math.sqrt(2);
+        function base(o) { var k, r = { x: V.x, y: V.y, h: V.h }; for (k in o) r[k] = o[k]; return r; }
+        var F1 = base({ aria: "y=f(x) 아래, x=0부터 2까지의 넓이 C", fills: [{ top: f, a: 0, b: 2, c: 3, lab: "C", at: [1, 0.7] }],
+          fns: [{ f: f, a: 0, b: 2.35, c: 0, lab: "y=f(x)", at: [2.3, 3.6], anchor: "end" }], guides: [[2, 0, 2, 3]], xt: [[2, "2"]], yt: [[1, "1"], [3, "3"]] });
+        var F2 = base({ aria: "y=g(x) 아래, x=1부터 3까지의 넓이 A와 직선 y=x", fills: [{ top: g, a: 1, b: 3, c: 1, lab: "A", at: [2.55, 0.55] }],
+          fns: [{ f: id, a: -0.3, b: 3.6, c: 2, lab: "y=x", at: [3.55, 3.15], anchor: "end" }, { f: g, a: 1, b: 3.7, c: 1, lab: "y=g(x)", at: [3.7, 1.95], anchor: "end" }],
+          guides: [[3, 0, 3, 2]], segs: [[2, 0, r2, 0]], xt: [[1, "1"], [3, "3"]] });
+        var F3 = base({ aria: "A를 직선 y=x로 접으면 y축과 y=f(x) 사이의 넓이 B와 겹친다. A의 세로 선분이 B의 가로 선분이 된다",
+          fills: [{ top: g, a: 1, b: 3, c: 1, lab: "A", at: [2.55, 0.55] }, { top: 3, bot: f, a: 0, b: 2, c: 0, lab: "B", at: [0.5, 2.45] }],
+          fns: [{ f: id, a: -0.3, b: 3.6, c: 2, lab: "y=x", at: [3.55, 3.15], anchor: "end" }, { f: f, a: 0, b: 2.35, c: 0 }, { f: g, a: 1, b: 3.7, c: 1 }],
+          segs: [[2, 0, r2, 0]], hsegs: [[2, 0, r2, 0]], guides: [[2, r2, r2, 2]], pts: [[2, r2, ""], [r2, 2, ""]], xt: [[1, "1"], [3, "3"]], yt: [[1, "1"], [3, "3"]] });
+        var F4 = base({ aria: "C와 B를 합치면 가로 2, 세로 3인 직사각형", fills: [{ top: f, a: 0, b: 2, c: 3, lab: "C", at: [1, 0.7] }, { top: 3, bot: f, a: 0, b: 2, c: 0, lab: "B", at: [0.5, 2.45] }],
+          fns: [{ f: f, a: 0, b: 2.35, c: 0, lab: "y=f(x)", at: [2.3, 3.6], anchor: "end" }], guides: [[0, 3, 2, 3, 1], [2, 0, 2, 3, 1]], xt: [[2, "2"]], yt: [[3, "3"]] });
+        return "<p>예: " + m("f(x)=\\tfrac12x^{2}+1") + "과 그 역함수 " + m("g") + "로 " + m("\\int_{0}^{2}f(x)\\,dx+\\int_{1}^{3}g(x)\\,dx") + "를 구해 봅시다. (" + m("f(0)=1,\\ f(2)=3") + ")</p>" +
+          window.FIGPAIR(F1, F2, "① ∫₀² f(x)dx = C", "② ∫₁³ g(x)dx = A") +
+          "<p>③ " + m("g") + "는 " + m("f") + "의 " + m("x") + "와 " + m("y") + "를 바꾼 함수라서, 두 그래프는 직선 " + m("y=x") + "로 접으면 겹칩니다. 그래서 A를 " + m("y=x") + "로 접으면 " + m("y") + "축과 " + m("y=f(x)") + " 사이의 넓이 B가 됩니다. A의 <b>세로 선분</b>(노랑)이 접히면 B의 <b>가로 선분</b>이 되고, 길이는 그대로입니다.</p>" +
+          window.FIGPAIR(F3, F4, "③ A를 y=x로 접으면 B (A = B)", "④ C + B = 가로 2 × 세로 3") +
+          "<p>④ C와 B를 합치면 빈틈없이 가로 2, 세로 3인 <b>직사각형</b>이 됩니다.</p>" +
+          "<div class=\"big\">" + D("\\int_{0}^{2}f(x)\\,dx+\\int_{1}^{3}g(x)\\,dx=C+A") + "<br>" + D("=C+B=2\\times3=6") + "</div>" +
+          "<p>일반적으로 " + m("f") + "가 증가하고 " + m("f(0)\\ge0") + "이면</p><div class=\"big\">" + D("\\int_{0}^{b}f(x)\\,dx+\\int_{f(0)}^{f(b)}g(x)\\,dx=b\\times f(b)") + "</div>" +
+          "<p class=\"aside\">가로는 " + m("x") + "의 끝 " + m("b") + ", 세로는 그때의 함숫값 " + m("f(b)") + "입니다. 대단원 16번 그림에서도 C, A, B를 찾아 같은 순서로 확인해 보세요.</p>";
+      })() },
       { h: "최솟값: 산술평균과 기하평균", body: "<p>넓이가 " + m("k") + "에 대한 식으로 나오면 최솟값을 구할 수 있습니다. " + m("A>0,\\ B>0") + "일 때</p>" +
         "<div class=\"big\">" + D("A+B\\ge2\\sqrt{AB}") + "</div><p>등호는 " + m("A=B") + "일 때 성립합니다.</p><table class=\"cmp\"><tr><th>예</th><td>" + m("x+\\dfrac{1}{x}\\ge2\\sqrt{x\\times\\dfrac{1}{x}}=2") + " (" + m("x=1") + "일 때 최소)</td></tr></table>" }
     ],

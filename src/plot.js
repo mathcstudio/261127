@@ -9,6 +9,7 @@
      xt: [[x, "글"]…], yt: [[y, "글"]…]  눈금 이름(축 위)
      pts: [[x, y, "글", dx, dy]…]  점과 이름
      segs: [[x, y1, y2, 색 번호]…]  굵은 세로 선분(두 그림에서 같은 길이를 짝지어 보일 때)
+     hsegs: [[y, x1, x2, 색 번호]…]  굵은 가로 선분(세로 선분을 y=x로 접은 모습)
      xl, yl: 축 이름(기본 x, y), aria: 그림 설명
    } */
 (function () {
@@ -59,6 +60,7 @@
       h += '<path class="pl-curve c' + (g.c || 0) + '" d="' + d + '" clip-path="url(#' + id + ')"/>';
     });
     /* 짝지은 세로 선분 */
+    (s.hsegs || []).forEach(function (q) { h += '<line class="pl-seg s' + (q[3] || 0) + '" x1="' + f1(X(q[1])) + '" y1="' + f1(Y(q[0])) + '" x2="' + f1(X(q[2])) + '" y2="' + f1(Y(q[0])) + '"/>'; });
     (s.segs || []).forEach(function (q) { h += '<line class="pl-seg s' + (q[3] || 0) + '" x1="' + f1(X(q[0])) + '" y1="' + f1(Y(q[1])) + '" x2="' + f1(X(q[0])) + '" y2="' + f1(Y(q[2])) + '"/>'; });
     /* 눈금 이름 */
     (s.xt || []).forEach(function (t) { h += '<line class="pl-tick" x1="' + f1(X(t[0])) + '" y1="' + f1(Y(ay) - 3) + '" x2="' + f1(X(t[0])) + '" y2="' + f1(Y(ay) + 3) + '"/><text class="pl-num" x="' + f1(X(t[0])) + '" y="' + f1(Y(ay) + (t[2] ? -7 : 16)) + '" text-anchor="middle">' + esc(t[1]) + "</text>"; });
