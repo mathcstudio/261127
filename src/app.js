@@ -22,7 +22,7 @@
   try { var sv = JSON.parse(localStorage.getItem(KEY) || "null"); if (sv && sv.probs) S = sv; } catch (e) {}
   S.view = "intro"; S.cur = null;
   function norm() {
-    S.cele = S.cele || {}; S.outbox = S.outbox || []; S.rev = S.rev || 0; S.probs = S.probs || {}; S.note = S.note || {}; S.learn = S.learn || {}; S.pred = S.pred || {}; S.seen = S.seen || {};
+    S.cele = S.cele || {}; S.outbox = S.outbox || []; S.rev = S.rev || 0; S.probs = S.probs || {}; S.note = S.note || {}; S.learn = S.learn || {};
     S.fin = S.fin || {};
     SES.forEach(function (k) { S.fin[k] = S.fin[k] || { done: false, ok: {}, tries: {}, vals: {}, miss: 0 }; });
     if (SES.indexOf(S.ses) < 0) S.ses = 1;
@@ -69,11 +69,6 @@
   function stageDone(sg) { return sg.list.some(isDone); }
   function stageOpen(c, k) { return k === 0 || stageDone(stages(c)[k - 1]); }
   function learned(c) { return !LEARN[c.key] || !!S.learn[c.key]; }
-  function stageOf(p) {
-    var sts = stages(CAMPS[p.camp]);
-    for (var k = 0; k < sts.length; k++) if (sts[k].list.indexOf(p) >= 0) return sts[k];
-    return null;
-  }
   function probOpen(p) {
     var c = CAMPS[p.camp], sts = stages(c);
     if (!unlocked(p.camp) || !learned(c)) return false;
@@ -611,7 +606,7 @@
     if (!anyBad) {
       f.ok[key] = true; delete gateFb[key]; dirty = true;
       if (gateOk(ses) >= inSes(ses).length) {
-        f.done = true; S.end = Date.now();
+        f.done = true; if (SES.every(function (k) { return finOf(k).done; })) S.end = Date.now();   /* 시트의 '모두 완료' = 모든 차시를 마친 시각 */
         queueSave({ camp: ses + "차시 마지막 확인", id: "핵심 정리", ver: "", result: "통과", score: 0, miss: f.miss, work: "" });
         render(); setTimeout(function () { finale(ses); }, calm ? 0 : 400); return;
       }
@@ -947,11 +942,10 @@
   function celebrate(kind) {
     var old = document.querySelector(".cele"); if (old) old.remove();
     var start = kind === "start", ci = start ? -1 : kind, c = start ? null : CAMPS[ci], ses = start ? S.ses : c.ses, list = inSes(ses), N = list.length;
-    var j = start ? 0 : list.indexOf(ci), from = start ? 0 : j, to = start ? 0 : j + 1, end = !start && isLast(ci);
-    var title = start ? ses + "차시 출발!" : end ? ses + "차시 배달 완료!" : c.name + " 배달 완료!";
-    var sub = start ? N + "단계를 지나 마지막 집까지 선물을 배달해 봅시다. 단계마다 개념을 먼저 보고 문제를 풉니다." :
-      end ? (ses === 1 ? "정적분으로 넓이 구하기를 모두 마쳤습니다." : "구간에 따른 정적분과 속도·거리를 모두 마쳤습니다.") + (passed(lastOf(ses === 1 ? 2 : 1)) ? " 두 차시 모두 완료!" : "") :
-      "다음은 ‘" + CAMPS[list[j + 1]].topic + "’입니다.";
+    /* 차시의 마지막 단계는 마지막 확인 뒤 finale() 가 축하하므로 여기서는 출발과 중간 단계만 다룬다 */
+    var j = start ? 0 : list.indexOf(ci), from = start ? 0 : j, to = start ? 0 : j + 1;
+    var title = start ? ses + "차시 출발!" : c.name + " 배달 완료!";
+    var sub = start ? N + "단계를 지나 마지막 집까지 선물을 배달해 봅시다. 단계마다 개념을 먼저 보고 문제를 풉니다." : "다음은 ‘" + CAMPS[list[j + 1]].topic + "’입니다.";
     var d = document.createElement("div");
     d.className = "cele"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", title);
     d.innerHTML = "<canvas></canvas><div class=\"cele-in\">" + sceneSvg(ses, from, from) +
@@ -965,7 +959,7 @@
         if (to > from) roadPlay(svg, from, to, function () {
           var nm = svg.querySelector('[data-name="' + (to - 1) + '"]'), hs = svg.querySelector('[data-house="' + (to - 1) + '"]');
           if (hs) hs.classList.add("on", "pop"); if (nm) nm.classList.add("on");
-          if (!calm && d.isConnected) confetti(d.querySelector("canvas"), end ? 220 : 110);
+          if (!calm && d.isConnected) confetti(d.querySelector("canvas"), 110);
         });
         return;
       }
@@ -975,7 +969,7 @@
         setTimeout(function () { if (seg) seg.classList.add("on"); }, calm ? 0 : 500);
         setTimeout(function () { if (hs) hs.classList.add("on", "pop"); if (nm) nm.classList.add("on"); }, calm ? 0 : 1250);
       }
-      if (!start && !calm) setTimeout(function () { if (d.isConnected) confetti(d.querySelector("canvas"), end ? 220 : 110); }, 1100);
+      if (!start && !calm) setTimeout(function () { if (d.isConnected) confetti(d.querySelector("canvas"), 110); }, 1100);
     }, calm ? 0 : 450);
     var b = d.querySelector(".btn"); if (b && b.focus) b.focus({ preventScroll: true });
   }
