@@ -604,6 +604,18 @@ mjx-container[jax="SVG"][display="true"] { overflow: visible; }
 .fin-both { margin: 0; font-weight: 700; color: #1D7A52; } .fin-next { margin: 0; color: #5F7287; font-size: 15px; }
 .fin-card .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { .fin-star, .fin-bulb.on, .fin-spark, .fin-top.pop, .fin-gift.ready:not(.open) > svg:first-child, .fin-card.in { animation: none; } .fin-gift > svg:first-child, .fin-medal, .fin-lid { transition: none; } }
+
+/* 남은 문제 도전(완전 정복) */
+.challenge { border-color: #F2C14E; background: color-mix(in srgb, #F2C14E 8%, var(--surface)); display: flex; flex-direction: column; gap: 8px; }
+.ch-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ch-head b { font-family: var(--display); font-weight: 400; font-size: 20px; }
+.ch-head span { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sk-xstar { fill: none; stroke: #F2C14E; stroke-width: .9; opacity: .55; }
+.sk-xstar.on { fill: #F2C14E; stroke: #FFF3C4; opacity: 1; filter: drop-shadow(0 0 2px #FFE7A0); }
+.sk-house.gold .sk-roof { fill: #F2C14E; stroke: #B8860B; }
+.sk-house.gold .sk-wall { fill: #FFF1C4; }
+.fin-tree.gold path { fill: #D9A520; }
+.finale.master .fin-medal .md-out { stroke: #FFF3C4; stroke-width: 4; }
 </style>
 <script src="config.js"></script>
 </head>
@@ -1511,6 +1523,21 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     o.ver = ver; return o;
   }
   function isDone(p) { return !!(S.probs[p.id] && S.probs[p.id].done); }
+  /* 도전(완전 정복): 필수(묶음마다 하나)를 넘어 차시의 모든 문제를 푸는 것 */
+  function sesProbs(ses) { var a = []; inSes(ses).forEach(function (ci) { a = a.concat(CAMPS[ci].probs); }); return a; }
+  function remaining(ses) { return sesProbs(ses).filter(function (p) { return !isDone(p); }); }
+  function mastered(ses) { return finOf(ses).done && remaining(ses).length === 0; }
+  /* 단계의 집 위에 붙는 금빛 별: 필수 개수를 넘겨 푼 문제마다 하나. 단계의 문제를 다 풀면 집이 금빛 */
+  function extraOf(ci) {
+    var c = CAMPS[ci], n = c.probs.filter(isDone).length, need = c.tiers.length;
+    return { got: Math.max(0, n - need), max: c.probs.length - need, all: n === c.probs.length };
+  }
+  function starsSvg(ci, x, y) {
+    if (ci == null) return "";
+    var e = extraOf(ci), h = "";
+    for (var i = 0; i < e.max; i++) h += '<path class="sk-xstar' + (i < e.got ? " on" : "") + '" d="' + starPath(x + (i - (e.max - 1) / 2) * 11, y, 4.6) + '"/>';
+    return h;
+  }
   /* 단계의 문제 묶음. 순서대로 열리고, 묶음마다 하나씩 풀면 단계를 통과한다. */
   function stages(c) { return c.tiers.map(function (t) { return { label: t.label, list: t.ids.map(function (id) { return BYID[id]; }) }; }); }
   function stageDone(sg) { return sg.list.some(isDone); }
@@ -1675,9 +1702,9 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
       '<circle class="sk-coat" cx="-11" cy="-11" r="6"/><circle class="sk-face" cx="-10" cy="-19" r="3.6"/><path class="sk-beard" d="M-13.4,-18 Q-10,-11 -6.6,-18Z"/>' +
       '<path class="sk-hat" d="M-13.8,-21 Q-10,-29 -4,-26 L-6.4,-21.5Z"/><circle class="sk-pom" cx="-4" cy="-26" r="1.6"/></g></g>';
   }
-  function houseSvg(x, j, on, base) {
-    var y = base || SK.G;
-    return '<g class="sk-house' + (on ? " on" : "") + '" data-house="' + j + '"><rect class="sk-chim" x="' + (x + 3) + '" y="' + (y - 33) + '" width="5" height="10"/>' +
+  function houseSvg(x, j, on, base, ci) {
+    var y = base || SK.G, gold = ci != null && extraOf(ci).all;
+    return starsSvg(ci, x, y - 54) + '<g class="sk-house' + (on ? " on" : "") + (gold ? " gold" : "") + '" data-house="' + j + '"><rect class="sk-chim" x="' + (x + 3) + '" y="' + (y - 33) + '" width="5" height="10"/>' +
       '<path class="sk-wall" d="M' + (x - 11) + "," + y + " L" + (x - 11) + "," + (y - 16) + " L" + (x + 11) + "," + (y - 16) + " L" + (x + 11) + "," + y + 'Z"/>' +
       '<path class="sk-roof" d="M' + (x - 14) + "," + (y - 15) + " L" + x + "," + (y - 29) + " L" + (x + 14) + "," + (y - 15) + 'Z"/>' +
       '<rect class="sk-win" x="' + (x - 4) + '" y="' + (y - 12) + '" width="8" height="7" rx="1"/>' +
@@ -1702,7 +1729,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     /* 출발: 북극 표지 */
     h += '<g class="sk-pole"><rect x="' + (SK.X0 - 2) + '" y="' + (SK.G - 30) + '" width="4" height="30"/><circle cx="' + SK.X0 + '" cy="' + (SK.G - 32) + '" r="3.2"/></g>';
     for (j = 1; j <= N; j++) {
-      h += houseSvg(skX(j, N), j - 1, j <= filled) +
+      h += houseSvg(skX(j, N), j - 1, j <= filled, SK.G, list[j - 1]) +
         '<text class="sk-name' + (j <= filled ? " on" : "") + '" data-name="' + (j - 1) + '" x="' + skX(j, N).toFixed(1) + '" y="' + (SK.G + 22) + '">' + CAMPS[list[j - 1]].name + "</text>";
     }
     h += '<text class="sk-end" x="' + SK.X0 + '" y="' + (SK.G + 22) + '">출발</text>';
@@ -1769,7 +1796,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     for (i = 0; i <= 10; i++) h += '<line class="rd-tick" x1="' + rdX(i) + '" y1="' + (RD.Y - 3) + '" x2="' + rdX(i) + '" y2="' + (RD.Y + 3) + '"/><text class="rd-num" x="' + rdX(i) + '" y="' + (RD.Y + 14) + '">' + i + "</text>";
     h += '<g class="sk-pole"><rect x="' + (rdX(0) - 2) + '" y="' + (RD.Y - 30) + '" width="4" height="30"/><circle cx="' + rdX(0) + '" cy="' + (RD.Y - 32) + '" r="3.2"/></g>';
     LEGS.forEach(function (L, j) {
-      h += houseSvg(rdX(L[2]), j, j < filled, RD.Y) + '<text class="sk-name' + (j < filled ? " on" : "") + '" data-name="' + j + '" x="' + rdX(L[2]) + '" y="' + (RD.Y + 28) + '">' + CAMPS[list[j]].name + "</text>";
+      h += houseSvg(rdX(L[2]), j, j < filled, RD.Y, list[j]) + '<text class="sk-name' + (j < filled ? " on" : "") + '" data-name="' + j + '" x="' + rdX(L[2]) + '" y="' + (RD.Y + 28) + '">' + CAMPS[list[j]].name + "</text>";
     });
     h += '<text class="sk-end" x="' + rdX(0) + '" y="' + (RD.Y + 28) + '">출발</text>';
     h += rdSleighSvg(t);
@@ -1908,7 +1935,15 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
       return '<button role="tab" aria-selected="' + (k === ses) + '" class="ses-tab' + (k === ses ? " on" : "") + '" data-ses-go="' + k + '"><b>' + k + "차시</b><span>" + SES_NAME[k] + "</span><small>" + reached(k) + " / " + inSes(k).length + "</small></button>";
     }).join("") + "</div>";
     var top = passed(last) ? '<div class="banner"><b>' + ses + "차시 학습 완료!</b>" + '<button class="btn" data-act="replayFinale">축하 다시 보기</button>' + (passed(lastOf(other)) ? '<button class="btn" data-act="record">학습 기록 보기</button>' : '<button class="btn" data-ses-go="' + other + '">' + other + "차시로 가기</button>") + "</div>" : "";
-    return bar(false) + tabs + '<div class="map-art">' + sceneSvg(ses, reached(ses), reached(ses)) + "</div>" + top + '<div class="trail">' + h + "</div>";
+    var ch = "";
+    if (passed(last)) {
+      var rem = remaining(ses), all = sesProbs(ses).length;
+      ch = '<div class="card challenge"><div class="ch-head"><b>🌟 남은 문제 도전</b><span>' + (all - rem.length) + " / " + all + "문제</span></div>" +
+        (rem.length ? '<p class="tip">더 풀 때마다 그 단계의 집 위에 금빛 별이 붙고, 단계의 문제를 다 풀면 집이 금빛으로 바뀝니다. ' + ses + "차시의 문제를 모두 풀면 <b>완전 정복</b>!</p>" +
+          '<div class="routes">' + rem.map(function (q) { return '<button class="route" data-prob="' + q.id + '"><b>' + CAMPS[q.camp].name + " · " + esc(q.road) + "</b><span>" + esc(q.short || "") + " · " + q.pts + "점</span></button>"; }).join("") + "</div>" :
+          '<p class="tip"><b>' + ses + '차시 완전 정복!</b> 모든 문제를 풀었습니다.</p><div><button class="btn small" data-act="replayMaster">완전 정복 축하 다시 보기</button></div>') + "</div>";
+    }
+    return bar(false) + tabs + '<div class="map-art">' + sceneSvg(ses, reached(ses), reached(ses)) + "</div>" + top + ch + '<div class="trail">' + h + "</div>";
   }
 
   /* ---------- 개념 설명 ---------- */
@@ -1955,6 +1990,10 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
         sg.list.map(function (q) { return routeBtn(q, false); }).join("") + "</div>";
     } else if (isLast(p.camp) && !finOf(c.ses).done) {
       h += '<p>문제를 모두 풀었습니다. 이제 마지막 확인에서 단계마다 적어 둔 핵심 정리를 다시 씁니다.</p><div><button class="btn primary" data-act="final">마지막 확인 하기</button></div>';
+    } else if (finOf(c.ses).done) {
+      var rem = remaining(c.ses);
+      h += rem.length ? "<p>🌟 완전 정복까지 <b>" + rem.length + "문제</b> 남았습니다.</p>" + '<div class="routes">' + rem.slice(0, 3).map(function (q) { return routeBtn(q, false); }).join("") + "</div>" :
+        "<p><b>" + c.ses + "차시 완전 정복!</b> 모든 문제를 풀었습니다.</p>";
     } else h += "<p>이 단계를 통과했습니다. 남은 문제에도 도전해 볼 수 있습니다.</p>";
     return h + '<div><button class="btn small" data-act="map">학습 지도 보기</button></div></div>';
   }
@@ -2055,7 +2094,8 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
       if (gateOk(ses) >= inSes(ses).length) {
         f.done = true; if (SES.every(function (k) { return finOf(k).done; })) S.end = Date.now();   /* 시트의 '모두 완료' = 모든 차시를 마친 시각 */
         queueSave({ camp: ses + "차시 마지막 확인", id: "핵심 정리", ver: "", result: "통과", score: 0, miss: f.miss, work: "" });
-        render(); setTimeout(function () { finale(ses); }, calm ? 0 : 400); return;
+        var mast = mastered(ses) && !S.cele["m:" + ses]; if (mast) S.cele["m:" + ses] = Date.now();
+        render(); setTimeout(function () { finale(ses, mast); }, calm ? 0 : 400); return;
       }
       save(); render(); return;
     }
@@ -2103,6 +2143,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
   SES.forEach(function (k) {
     inSes(k).forEach(function (ci) { STAGES.push({ name: CAMPS[ci].name, sub: CAMPS[ci].topic, ses: k, get: function (s) { return (s.c || [])[ci]; } }); });
     STAGES.push({ name: k + "차시 확인", sub: "핵심 정리 빈칸", ses: k, get: function (s) { return (s.f || {})[k]; } });
+    STAGES.push({ name: k + "차시 완전 정복", sub: "모든 문제", ses: k, get: function (s) { return sesProbs(k).every(function (p) { return s.it && s.it[p.id] && s.it[p.id][0]; }) ? 1 : 0; } });
   });
   function classOf(sid) {
     sid = String(sid || "").replace(/\D/g, "");
@@ -2170,11 +2211,11 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     var scoped = adm.open && groups[adm.open] ? groups[adm.open] : null, scopeList = scoped ? scoped.list : adm.data, scopeName = scoped ? scoped.label : "전체";
     if (scoped) {
       var list = scoped.list.slice().sort(function (a, b) { return String(a.sid).localeCompare(String(b.sid)); });
-      h += "<h2>" + scoped.label + ' 명단</h2><div class="tbl-wrap"><table class="list"><thead><tr><th>선택</th><th>학번</th><th>이름</th><th>통과한 단계</th><th>총점</th><th>첫 시도 정답률</th><th>자주 보인 오개념</th><th>답안</th></tr></thead><tbody>' +
+      h += "<h2>" + scoped.label + ' 명단</h2><div class="tbl-wrap"><table class="list"><thead><tr><th>선택</th><th>학번</th><th>이름</th><th>통과한 단계</th><th>푼 문제</th><th>총점</th><th>첫 시도 정답률</th><th>자주 보인 오개념</th><th>답안</th></tr></thead><tbody>' +
         list.map(function (s) {
           var last = "아직 없음"; STAGES.forEach(function (sg) { if (sg.get(s)) last = sg.name; });
           var cnt = STAGES.filter(function (sg) { return sg.get(s); }).length, who = s.sid + " " + s.name, tg = tagsOf(s), top = Object.keys(tg).sort(function (a, b) { return tg[b] - tg[a]; }).slice(0, 2);
-          return "<tr" + (adm.stu === who ? ' class="sel"' : "") + "><td><input type=\"checkbox\" class=\"pickbox\" id=\"pick" + esc(s.sid) + '" data-sel="' + esc(who) + '" aria-label="' + esc(who) + ' 선택"' + (adm.sel[who] ? " checked" : "") + "></td><td>" + esc(s.sid) + "</td><td>" + esc(s.name) + "</td><td>" + cnt + " / " + STAGES.length + " · " + last + "</td><td>" + (Number(s.score) || 0) + "</td><td>" + ftPct(s) + "</td><td>" +
+          return "<tr" + (adm.stu === who ? ' class="sel"' : "") + "><td><input type=\"checkbox\" class=\"pickbox\" id=\"pick" + esc(s.sid) + '" data-sel="' + esc(who) + '" aria-label="' + esc(who) + ' 선택"' + (adm.sel[who] ? " checked" : "") + "></td><td>" + esc(s.sid) + "</td><td>" + esc(s.name) + "</td><td>" + cnt + " / " + STAGES.length + " · " + last + "</td><td>" + Object.keys(s.it || {}).filter(function (id) { return BYID[id] && s.it[id][0]; }).length + " / " + Object.keys(BYID).length + "</td><td>" + (Number(s.score) || 0) + "</td><td>" + ftPct(s) + "</td><td>" +
             (top.length ? top.map(function (t) { return '<span class="tag">' + esc(MIS[t] || t) + " " + tg[t] + "</span>"; }).join(" ") : "—") + "</td>" +
             '<td><button class="btn small" data-stu="' + esc(who) + '">' + (adm.stu === who ? "닫기" : "답안 보기") + "</button></td></tr>";
         }).join("") + "</tbody></table></div>";
@@ -2442,7 +2483,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
       '<circle class="md-out" cx="60" cy="88" r="44"/><circle class="md-in" cx="60" cy="88" r="35"/>' + '<g transform="translate(0,10)">' + mark + "</g>" +
       '<text class="md-ses" x="60" y="128">' + ses + "차시</text></svg>";
   }
-  function finSceneSvg(ses) {
+  function finSceneSvg(ses, master) {
     var h = '<defs><linearGradient id="finSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A1830"/><stop offset="1" stop-color="#21426F"/></linearGradient>' +
       '<radialGradient id="finGlow"><stop offset="0" stop-color="#FFF3C4" stop-opacity=".55"/><stop offset="1" stop-color="#FFF3C4" stop-opacity="0"/></radialGradient></defs>' +
       '<rect width="400" height="300" fill="url(#finSky)"/>';
@@ -2452,12 +2493,14 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     h += '<path class="sk-snow" d="M0,250 Q100,232 200,246 T400,240 L400,300 L0,300Z"/>';
     /* 트리: 전구 8개 = 통과한 단계, 꼭대기 별 = 두 차시 모두 완료 */
     var lit = CAMPS.map(function (_, ci) { return passed(ci); }), both = passed(lastOf(1)) && passed(lastOf(2));
-    h += '<g class="fin-tree"><rect x="196" y="236" width="8" height="12" fill="#7A4B2A"/><path d="M200,150 L232,206 L216,206 L240,240 L160,240 L184,206 L168,206Z" fill="#1F7A4D"/>';
+    var goldTree = mastered(1) && mastered(2);
+    h += '<g class="fin-tree' + (goldTree ? " gold" : "") + '"><rect x="196" y="236" width="8" height="12" fill="#7A4B2A"/><path d="M200,150 L232,206 L216,206 L240,240 L160,240 L184,206 L168,206Z" fill="#1F7A4D"/>';
     [[188, 196], [212, 190], [200, 178], [180, 226], [200, 222], [222, 230], [192, 210], [210, 214]].forEach(function (b, k) {
       h += '<circle class="fin-bulb' + (lit[k] ? " on" : "") + '" cx="' + b[0] + '" cy="' + b[1] + '" r="3.4" style="--c:' + STRIP[k % STRIP.length] + ";animation-delay:" + (k * 0.15).toFixed(2) + 's"/>';
     });
     h += '<path class="fin-top" id="finTop" d="' + starPath(200, 146, 9) + '"/></g>';   /* 두 차시를 모두 마쳤으면 썰매가 지나간 뒤 켜진다 */
-    [[48, 0], [118, 1], [282, 2], [352, 3]].forEach(function (q) { h += houseSvg(q[0], q[1], false, 252).replace('class="sk-house', 'id="finHouse' + q[1] + '" class="sk-house'); });
+    var ls = inSes(ses);
+    [[48, 0], [118, 1], [282, 2], [352, 3]].forEach(function (q) { h += houseSvg(q[0], q[1], false, 252, master ? ls[q[1]] : null).replace('<g class="sk-house', '<g id="finHouse' + q[1] + '" class="sk-house'); });
     h += '<g id="finSleighG" transform="translate(-80,220) scale(1.4)">' + sleighSvg(0, 0).replace('id="skSleigh"', "") + "</g>";
     return '<svg class="fin-sky" viewBox="0 0 400 300" role="img" aria-label="' + ses + '차시 완주 축하: 집 네 채에 불이 켜지고 산타 썰매가 달 앞을 날아간다">' + h + "</svg>";
   }
@@ -2466,19 +2509,25 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; d += (i ? "L" : "M") + (x + q * Math.cos(a)).toFixed(1) + "," + (y + q * Math.sin(a)).toFixed(1); }
     return d + "Z";
   }
-  function finale(ses) {
+  var MASTER = { 1: "넓이 배달 완전 정복", 2: "썰매 조종 완전 정복" };
+  /* master = 차시의 모든 문제를 푼 완전 정복 축하(트리는 두 차시 모두 완전 정복이면 금빛) */
+  function finale(ses, master) {
     var old = document.querySelector(".finale"); if (old) old.remove();
-    var st = sesStats(ses), bd = BADGE[ses], both = passed(lastOf(1)) && passed(lastOf(2));
+    var st = sesStats(ses), bd = master ? { name: MASTER[ses], say: ses + "차시의 문제 " + sesProbs(ses).length + "개를 모두 풀었습니다. 모든 집에 금빛 별이 달렸어요!" } : BADGE[ses];
+    var both = master ? mastered(1) && mastered(2) : passed(lastOf(1)) && passed(lastOf(2));
     var d = document.createElement("div");
     d.className = "finale"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", ses + "차시 완주 축하");
-    d.innerHTML = '<canvas></canvas><div class="fin-in">' + finSceneSvg(ses) +
-      '<p class="fin-say" aria-live="polite">' + ses + "차시의 집 네 채에 선물을 모두 배달했어요!</p>" +
+    d.className += master ? " master" : "";
+    d.innerHTML = '<canvas></canvas><div class="fin-in">' + finSceneSvg(ses, master) +
+      '<p class="fin-say" aria-live="polite">' + (master ? ses + "차시 완전 정복! 모든 집이 금빛으로 빛나요!" : ses + "차시의 집 네 채에 선물을 모두 배달했어요!") + "</p>" +
       '<button class="fin-gift" type="button" aria-label="선물 상자 열기" hidden><svg viewBox="0 0 120 110" aria-hidden="true"><g class="fin-lid"><rect x="8" y="30" width="104" height="20" rx="4" fill="#D23A46"/><rect x="54" y="30" width="12" height="20" fill="#F2C14E"/>' +
       '<path d="M60,30 C44,8 26,16 40,30 M60,30 C76,8 94,16 80,30" fill="none" stroke="#F2C14E" stroke-width="6" stroke-linecap="round"/></g>' +
       '<rect x="16" y="50" width="88" height="56" rx="4" fill="#E8505B"/><rect x="54" y="50" width="12" height="56" fill="#F2C14E"/></svg>' + medalSvg(ses) + "<span>눌러서 열어 보세요</span></button>" +
-      '<div class="fin-card" hidden><p class="kicker">' + esc(S.name) + "</p><h2>" + ses + "차시 완주! <span>" + bd.name + "</span></h2><p class=\"sub\">" + bd.say + "</p>" +
+      '<div class="fin-card" hidden><p class="kicker">' + esc(S.name) + "</p><h2>" + ses + (master ? "차시 완전 정복!" : "차시 완주!") + " <span>" + bd.name + "</span></h2><p class=\"sub\">" + bd.say + "</p>" +
       '<div class="fin-stats"><div><small>푼 문제</small><b>' + st.solved + "개</b></div><div><small>다시 도전</small><b>" + st.miss + "번</b></div><div><small>트리 불빛</small><b>" + st.lit + " / " + CAMPS.length + "</b></div>" + (st.mins ? "<div><small>함께한 시간</small><b>" + st.mins + "분</b></div>" : "") + "</div>" +
-      (both ? '<p class="fin-both">🎄 두 차시 모두 완료! 트리 꼭대기 별이 켜졌어요.</p>' : '<p class="fin-next">' + (ses === 1 ? 2 : 1) + "차시까지 마치면 트리 꼭대기 별이 켜집니다.</p>") +
+      (master ? (both ? '<p class="fin-both">✨ 두 차시 모두 완전 정복! 트리가 금빛으로 바뀌었어요.</p>' : '<p class="fin-next">' + (ses === 1 ? 2 : 1) + "차시도 완전 정복하면 트리가 금빛으로 바뀝니다.</p>") :
+        both ? '<p class="fin-both">🎄 두 차시 모두 완료! 트리 꼭대기 별이 켜졌어요.</p>' : '<p class="fin-next">' + (ses === 1 ? 2 : 1) + "차시까지 마치면 트리 꼭대기 별이 켜집니다.</p>") +
+      (!master && remaining(ses).length ? '<p class="fin-next">🌟 남은 문제 ' + remaining(ses).length + "개를 더 풀면 <b>완전 정복</b>에 도전할 수 있어요.</p>" : "") +
       '<div class="row"><button class="btn" data-fin="record">학습 기록 보기</button><button class="btn primary" data-fin="close">계속하기</button></div></div></div>';
     document.body.appendChild(d);
     var svg = d.querySelector(".fin-sky"), gift = d.querySelector(".fin-gift"), card = d.querySelector(".fin-card"), opened = false, timers = [];
@@ -2534,6 +2583,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
       render();
       if (firstPass && !isLast(ci)) setTimeout(function () { celebrate(ci); }, calm ? 0 : 500);
       else if (firstPass) setTimeout(checkNote, calm ? 0 : 500);
+      else { var ms = CAMPS[ci].ses; if (mastered(ms) && !S.cele["m:" + ms]) { S.cele["m:" + ms] = Date.now(); save(); setTimeout(function () { finale(ms, true); }, calm ? 0 : 600); } }
       return;
     }
     save(); render();
@@ -2673,6 +2723,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     else if (d.gate) checkGate(d.gate);
     else if (d.act === "map") go("map");
     else if (d.act === "replayFinale") finale(S.ses);
+    else if (d.act === "replayMaster") finale(S.ses, true);
     else if (d.act === "record") go("record");
     else if (d.act === "restart") restart();
     else if (d.act === "hint") { var hs = st(S.cur); hs.hintOpen = true; hs.hints = (hs.hints || 0) + 1; dirty = true; save(); render(); }

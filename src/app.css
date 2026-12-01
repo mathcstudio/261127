@@ -596,3 +596,15 @@ mjx-container[jax="SVG"][display="true"] { overflow: visible; }
 .fin-both { margin: 0; font-weight: 700; color: #1D7A52; } .fin-next { margin: 0; color: #5F7287; font-size: 15px; }
 .fin-card .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { .fin-star, .fin-bulb.on, .fin-spark, .fin-top.pop, .fin-gift.ready:not(.open) > svg:first-child, .fin-card.in { animation: none; } .fin-gift > svg:first-child, .fin-medal, .fin-lid { transition: none; } }
+
+/* 남은 문제 도전(완전 정복) */
+.challenge { border-color: #F2C14E; background: color-mix(in srgb, #F2C14E 8%, var(--surface)); display: flex; flex-direction: column; gap: 8px; }
+.ch-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ch-head b { font-family: var(--display); font-weight: 400; font-size: 20px; }
+.ch-head span { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sk-xstar { fill: none; stroke: #F2C14E; stroke-width: .9; opacity: .55; }
+.sk-xstar.on { fill: #F2C14E; stroke: #FFF3C4; opacity: 1; filter: drop-shadow(0 0 2px #FFE7A0); }
+.sk-house.gold .sk-roof { fill: #F2C14E; stroke: #B8860B; }
+.sk-house.gold .sk-wall { fill: #FFF1C4; }
+.fin-tree.gold path { fill: #D9A520; }
+.finale.master .fin-medal .md-out { stroke: #FFF3C4; stroke-width: 4; }
