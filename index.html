@@ -598,6 +598,54 @@ mjx-container[jax="SVG"][display="true"] { overflow: visible; }
 .fig-pair figcaption { font-size: 13px; font-weight: 700; color: var(--muted); text-align: center; margin-bottom: 2px; }
 .pl-seg { stroke-width: 3.2; stroke-linecap: round; }
 .pl-seg.s0 { stroke: var(--gold); } .pl-seg.s1 { stroke: #8E5BD0; } .pl-seg.s2 { stroke: var(--flag); }
+
+/* ===================== 차시 완주 축하 ===================== */
+.finale { position: fixed; inset: 0; z-index: 60; background: #0A1830; color: #F2F7FC; overflow-y: auto; display: flex; justify-content: center; }
+.finale canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.fin-in { position: relative; z-index: 1; width: min(560px, 100%); padding: max(12px, env(safe-area-inset-top, 0px)) 16px 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.fin-sky { width: 100%; max-width: 100%; aspect-ratio: 4 / 3; height: auto; align-self: stretch; border-radius: 22px; display: block; overflow: hidden; flex: 0 0 auto; }
+.fin-gift[hidden], .fin-card[hidden] { display: none; }
+.fin-star { fill: #FFF3C4; animation: twinkle 2.4s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+.fin-moon { fill: #FFE7A0; }
+.fin-spark { fill: #FFE7A0; animation: spark 1.6s ease-out forwards; }
+@keyframes spark { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(14px); } }
+.fin-bulb { fill: #3B4B5E; } .fin-bulb.on { fill: var(--c); animation: bulb 1.6s ease-in-out infinite; }
+@keyframes bulb { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.fin-top { fill: #4A5A6E; transform-box: fill-box; transform-origin: center; transition: fill .4s ease; } .fin-top.on { fill: #F2C14E; filter: drop-shadow(0 0 4px #FFE7A0); }
+.fin-top.pop { animation: toppop .9s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes toppop { 0% { transform: scale(.3) rotate(-60deg); } 60% { transform: scale(1.8) rotate(10deg); } 100% { transform: none; } }
+.fin-say { margin: 0; font-family: var(--display); font-size: 22px; text-align: center; color: #FFE7A0; }
+.fin-gift { position: relative; background: none; border: 0; padding: 8px 0 0; margin-top: 104px; display: flex; flex-direction: column; align-items: center; color: #F2F7FC; min-height: 44px; }
+.fin-gift > svg:first-child { width: 120px; height: auto; transform: scale(.4); opacity: 0; transition: transform .5s cubic-bezier(.2, .9, .3, 1.4), opacity .3s ease; }
+.fin-gift.ready > svg:first-child { transform: none; opacity: 1; }
+.fin-gift.ready:not(.open) > svg:first-child { animation: wiggle 1.4s ease-in-out .5s infinite; }
+@keyframes wiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-6deg); } 86% { transform: rotate(6deg); } 94% { transform: rotate(-3deg); } }
+.fin-gift span { font-weight: 700; font-size: 15px; opacity: .9; margin-top: 4px; }
+.fin-gift.open span { visibility: hidden; }
+.fin-lid { transform-box: fill-box; transform-origin: left bottom; transition: transform .6s cubic-bezier(.3, .6, .3, 1), opacity .6s ease; }
+.fin-gift.open .fin-lid { transform: translate(-30px, -40px) rotate(-35deg); opacity: 0; }
+.fin-medal { position: absolute; left: 50%; top: 0; width: 110px; margin-left: -55px; transform: translateY(40px) scale(.2); opacity: 0; transition: transform .9s cubic-bezier(.2, .9, .3, 1.3) .2s, opacity .3s ease .2s; }
+.fin-gift.open .fin-medal { transform: translateY(-112px) scale(1); opacity: 1; filter: drop-shadow(0 0 12px rgba(255, 231, 160, .7)); }
+.md-rib1 { fill: #D23A46; } .md-rib2 { fill: #2FA36B; }
+.md-out { fill: #F2C14E; stroke: #B8860B; stroke-width: 2; } .md-in { fill: #FFD95E; stroke: #E0A800; stroke-width: 1.5; }
+.md-int { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 46px; fill: #8A5A00; text-anchor: middle; }
+.md-area { fill: #E0A800; opacity: .55; }
+.md-wave { fill: none; stroke: #8A5A00; stroke-width: 3.4; stroke-linecap: round; } .md-axis { stroke: #8A5A00; stroke-width: 1.6; }
+.md-ses { font-family: var(--display); font-size: 15px; fill: #7A2128; text-anchor: middle; }
+.fin-card { width: 100%; background: #F5F9FD; color: #1F2D3A; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 8px; text-align: center; margin-top: 12px; }
+.fin-card.in { animation: cardin .6s ease-out; }
+@keyframes cardin { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.fin-card .kicker { margin: 0; font-weight: 700; color: #1D7A52; letter-spacing: .05em; }
+.fin-card h2 { font-size: 28px; } .fin-card h2 span { display: block; color: #D23A46; font-size: 24px; margin-top: 4px; }
+.fin-card .sub { margin: 0; color: #5F7287; word-break: keep-all; }
+.fin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 6px 0; }
+.fin-stats div { background: #FFFFFF; border: 2px solid #D3E1ED; border-radius: 16px; padding: 8px; }
+.fin-stats small { display: block; font-size: 13px; font-weight: 700; color: #5F7287; }
+.fin-stats b { font-family: var(--display); font-weight: 400; font-size: 24px; }
+.fin-both { margin: 0; font-weight: 700; color: #1D7A52; } .fin-next { margin: 0; color: #5F7287; font-size: 15px; }
+.fin-card .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .fin-star, .fin-bulb.on, .fin-spark, .fin-top.pop, .fin-gift.ready:not(.open) > svg:first-child, .fin-card.in { animation: none; } .fin-gift > svg:first-child, .fin-medal, .fin-lid { transition: none; } }
 </style>
 <script src="config.js"></script>
 </head>
@@ -1902,7 +1950,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     var tabs = '<div class="ses-tabs" role="tablist" aria-label="차시">' + SES.map(function (k) {
       return '<button role="tab" aria-selected="' + (k === ses) + '" class="ses-tab' + (k === ses ? " on" : "") + '" data-ses-go="' + k + '"><b>' + k + "차시</b><span>" + SES_NAME[k] + "</span><small>" + reached(k) + " / " + inSes(k).length + "</small></button>";
     }).join("") + "</div>";
-    var top = passed(last) ? '<div class="banner"><b>' + ses + "차시 학습 완료!</b>" + (passed(lastOf(other)) ? '<button class="btn" data-act="record">학습 기록 보기</button>' : '<button class="btn" data-ses-go="' + other + '">' + other + "차시로 가기</button>") + "</div>" : "";
+    var top = passed(last) ? '<div class="banner"><b>' + ses + "차시 학습 완료!</b>" + '<button class="btn" data-act="replayFinale">축하 다시 보기</button>' + (passed(lastOf(other)) ? '<button class="btn" data-act="record">학습 기록 보기</button>' : '<button class="btn" data-ses-go="' + other + '">' + other + "차시로 가기</button>") + "</div>" : "";
     return bar(false) + tabs + '<div class="map-art">' + sceneSvg(ses, reached(ses), reached(ses)) + "</div>" + top + '<div class="trail">' + h + "</div>";
   }
 
@@ -2050,7 +2098,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
       if (gateOk(ses) >= inSes(ses).length) {
         f.done = true; S.end = Date.now();
         queueSave({ camp: ses + "차시 마지막 확인", id: "핵심 정리", ver: "", result: "통과", score: 0, miss: f.miss, work: "" });
-        render(); setTimeout(function () { celebrate(lastOf(ses)); }, calm ? 0 : 400); return;
+        render(); setTimeout(function () { finale(ses); }, calm ? 0 : 400); return;
       }
       save(); render(); return;
     }
@@ -2417,6 +2465,105 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     var b = d.querySelector(".btn"); if (b && b.focus) b.focus({ preventScroll: true });
   }
 
+  /* ====================================================================
+     차시 완주 축하: 밤 마을의 집 네 채에 차례로 불이 켜지고(트리 전구 = 지금까지 통과한 단계 수),
+     썰매가 달 앞을 가로질러 반짝이는 자취를 남기며 날아간다. 이어서 선물 상자를 누르면 뚜껑이 열리고
+     금메달이 솟아오르며, 이름·배지·기록이 적힌 카드가 나온다. 두 차시를 모두 마치면 트리 꼭대기 별이 켜진다.
+     ==================================================================== */
+  var BADGE = { 1: { name: "넓이 배달 마스터", say: "정적분으로 넓이를 구해 네 집에 선물을 모두 배달했습니다." },
+    2: { name: "썰매 조종 마스터", say: "구간을 나누고 속도로 위치와 거리를 구해 네 집에 선물을 모두 배달했습니다." } };
+  function sesStats(ses) {
+    var solved = 0, miss = 0;
+    inSes(ses).forEach(function (ci) { CAMPS[ci].probs.forEach(function (p) { var s = S.probs[p.id]; if (!s) return; if (s.done) solved++; miss += s.miss || 0; }); });
+    miss += finOf(ses).miss || 0;
+    var t0 = (S.sesStart || {})[ses] || S.start, mins = t0 ? Math.max(1, Math.round((Date.now() - t0) / 60000)) : 0;
+    return { solved: solved, miss: miss, mins: mins, lit: CAMPS.filter(function (_, ci) { return passed(ci); }).length };
+  }
+  function medalSvg(ses) {
+    var mark = ses === 1 ? '<text class="md-int" x="60" y="80">∫</text><path class="md-area" d="M42,86 Q60,62 80,74 L80,92 L42,92Z"/>' :
+      '<path class="md-wave" d="M30,70 C40,46 50,46 58,70 S76,94 90,62"/><line class="md-axis" x1="28" y1="70" x2="94" y2="70"/>';
+    return '<svg class="fin-medal" viewBox="0 0 120 150" aria-hidden="true"><path class="md-rib1" d="M38,0 L58,0 L52,58 L32,54Z"/><path class="md-rib2" d="M62,0 L82,0 L88,54 L68,58Z"/>' +
+      '<circle class="md-out" cx="60" cy="88" r="44"/><circle class="md-in" cx="60" cy="88" r="35"/>' + '<g transform="translate(0,10)">' + mark + "</g>" +
+      '<text class="md-ses" x="60" y="128">' + ses + "차시</text></svg>";
+  }
+  function finSceneSvg(ses) {
+    var h = '<defs><linearGradient id="finSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A1830"/><stop offset="1" stop-color="#21426F"/></linearGradient>' +
+      '<radialGradient id="finGlow"><stop offset="0" stop-color="#FFF3C4" stop-opacity=".55"/><stop offset="1" stop-color="#FFF3C4" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="400" height="300" fill="url(#finSky)"/>';
+    for (var i = 0; i < 34; i++) { var x = (i * 97 + 31) % 400, y = (i * 53 + 17) % 170; h += '<circle class="fin-star" cx="' + x + '" cy="' + y + '" r="' + (i % 4 ? 1.1 : 1.8) + '" style="animation-delay:' + ((i * 0.37) % 2.4).toFixed(2) + 's"/>'; }
+    h += '<circle cx="300" cy="82" r="80" fill="url(#finGlow)"/><circle class="fin-moon" cx="300" cy="82" r="44"/>';
+    h += '<g id="finTrail"></g>';
+    h += '<path class="sk-snow" d="M0,250 Q100,232 200,246 T400,240 L400,300 L0,300Z"/>';
+    /* 트리: 전구 8개 = 통과한 단계, 꼭대기 별 = 두 차시 모두 완료 */
+    var lit = CAMPS.map(function (_, ci) { return passed(ci); }), both = passed(lastOf(1)) && passed(lastOf(2));
+    h += '<g class="fin-tree"><rect x="196" y="236" width="8" height="12" fill="#7A4B2A"/><path d="M200,150 L232,206 L216,206 L240,240 L160,240 L184,206 L168,206Z" fill="#1F7A4D"/>';
+    [[188, 196], [212, 190], [200, 178], [180, 226], [200, 222], [222, 230], [192, 210], [210, 214]].forEach(function (b, k) {
+      h += '<circle class="fin-bulb' + (lit[k] ? " on" : "") + '" cx="' + b[0] + '" cy="' + b[1] + '" r="3.4" style="--c:' + STRIP[k % STRIP.length] + ";animation-delay:" + (k * 0.15).toFixed(2) + 's"/>';
+    });
+    h += '<path class="fin-top" id="finTop" d="' + starPath(200, 146, 9) + '"/></g>';   /* 두 차시를 모두 마쳤으면 썰매가 지나간 뒤 켜진다 */
+    [[48, 0], [118, 1], [282, 2], [352, 3]].forEach(function (q) { h += houseSvg(q[0], q[1], false, 252).replace('class="sk-house', 'id="finHouse' + q[1] + '" class="sk-house'); });
+    h += '<g id="finSleighG" transform="translate(-80,220) scale(1.4)">' + sleighSvg(0, 0).replace('id="skSleigh"', "") + "</g>";
+    return '<svg class="fin-sky" viewBox="0 0 400 300" role="img" aria-label="' + ses + '차시 완주 축하: 집 네 채에 불이 켜지고 산타 썰매가 달 앞을 날아간다">' + h + "</svg>";
+  }
+  function starPath(x, y, r) {
+    var d = "";
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; d += (i ? "L" : "M") + (x + q * Math.cos(a)).toFixed(1) + "," + (y + q * Math.sin(a)).toFixed(1); }
+    return d + "Z";
+  }
+  function finale(ses) {
+    var old = document.querySelector(".finale"); if (old) old.remove();
+    var st = sesStats(ses), bd = BADGE[ses], both = passed(lastOf(1)) && passed(lastOf(2));
+    var d = document.createElement("div");
+    d.className = "finale"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", ses + "차시 완주 축하");
+    d.innerHTML = '<canvas></canvas><div class="fin-in">' + finSceneSvg(ses) +
+      '<p class="fin-say" aria-live="polite">' + ses + "차시의 집 네 채에 선물을 모두 배달했어요!</p>" +
+      '<button class="fin-gift" type="button" aria-label="선물 상자 열기" hidden><svg viewBox="0 0 120 110" aria-hidden="true"><g class="fin-lid"><rect x="8" y="30" width="104" height="20" rx="4" fill="#D23A46"/><rect x="54" y="30" width="12" height="20" fill="#F2C14E"/>' +
+      '<path d="M60,30 C44,8 26,16 40,30 M60,30 C76,8 94,16 80,30" fill="none" stroke="#F2C14E" stroke-width="6" stroke-linecap="round"/></g>' +
+      '<rect x="16" y="50" width="88" height="56" rx="4" fill="#E8505B"/><rect x="54" y="50" width="12" height="56" fill="#F2C14E"/></svg>' + medalSvg(ses) + "<span>눌러서 열어 보세요</span></button>" +
+      '<div class="fin-card" hidden><p class="kicker">' + esc(S.name) + "</p><h2>" + ses + "차시 완주! <span>" + bd.name + "</span></h2><p class=\"sub\">" + bd.say + "</p>" +
+      '<div class="fin-stats"><div><small>푼 문제</small><b>' + st.solved + "개</b></div><div><small>다시 도전</small><b>" + st.miss + "번</b></div><div><small>트리 불빛</small><b>" + st.lit + " / " + CAMPS.length + "</b></div>" + (st.mins ? "<div><small>함께한 시간</small><b>" + st.mins + "분</b></div>" : "") + "</div>" +
+      (both ? '<p class="fin-both">🎄 두 차시 모두 완료! 트리 꼭대기 별이 켜졌어요.</p>' : '<p class="fin-next">' + (ses === 1 ? 2 : 1) + "차시까지 마치면 트리 꼭대기 별이 켜집니다.</p>") +
+      '<div class="row"><button class="btn" data-fin="record">학습 기록 보기</button><button class="btn primary" data-fin="close">계속하기</button></div></div></div>';
+    document.body.appendChild(d);
+    var svg = d.querySelector(".fin-sky"), gift = d.querySelector(".fin-gift"), card = d.querySelector(".fin-card"), opened = false, timers = [];
+    function later(fn, ms) { timers.push(setTimeout(fn, calm ? 0 : ms)); }
+    function done() { timers.forEach(clearTimeout); d.remove(); }
+    d.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-fin]"); if (!b) return;
+      done(); if (b.dataset.fin === "record") go("record"); else go("map");
+    });
+    function open() {
+      if (opened) return; opened = true;
+      gift.classList.add("open"); gift.setAttribute("aria-label", "열린 선물 상자");
+      later(function () { if (d.isConnected && !calm) confetti(d.querySelector("canvas"), 260); }, 350);
+      later(function () { card.hidden = false; card.classList.add("in"); if (card.scrollIntoView) card.scrollIntoView({ block: "end", behavior: calm ? "auto" : "smooth" }); var c = card.querySelector("[data-fin=close]"); if (c && c.focus) c.focus({ preventScroll: true }); }, 1100);
+    }
+    gift.addEventListener("click", open);
+    /* 1) 집에 차례로 불, 2) 썰매 비행, 3) 선물 상자 */
+    [0, 1, 2, 3].forEach(function (j) { later(function () { var hs = svg.querySelector("#finHouse" + j); if (hs) hs.classList.add("on", "pop"); }, 400 + j * 450); });
+    function showGift() { gift.hidden = false; later(function () { gift.classList.add("ready"); }, 30); later(open, 9000); }
+    if (calm) { var g0 = svg.querySelector("#finSleighG"); if (g0) g0.setAttribute("transform", "translate(330,60) scale(1.4)"); if (both) svg.querySelector("#finTop").classList.add("on"); showGift(); open(); return; }
+    later(function () {
+      var g = svg.querySelector("#finSleighG"), trail = svg.querySelector("#finTrail"), t0 = 0, DUR = 3200, last = 0;
+      function P(t) { var u = 1 - t; return [u * u * -70 + 2 * t * u * 180 + t * t * 480, u * u * 215 + 2 * t * u * 10 + t * t * 30]; }
+      function f(now) {
+        if (!d.isConnected) return;
+        if (!t0) t0 = now; var t = Math.min(1, (now - t0) / DUR), p = P(t);
+        g.setAttribute("transform", "translate(" + p[0].toFixed(1) + "," + p[1].toFixed(1) + ") scale(1.4)");
+        if (now - last > 45 && t < 0.98) {
+          last = now;
+          var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("cx", (p[0] - 36).toFixed(1)); c.setAttribute("cy", (p[1] + 6 + (Math.random() - .5) * 6).toFixed(1)); c.setAttribute("r", (1 + Math.random() * 1.6).toFixed(1));
+          c.setAttribute("class", "fin-spark"); trail.appendChild(c);
+          setTimeout(function () { c.remove(); }, 1600);
+        }
+        if (t < 1) requestAnimationFrame(f);
+        else { if (both) svg.querySelector("#finTop").classList.add("on", "pop"); showGift(); }
+      }
+      requestAnimationFrame(f);
+    }, 2200);
+  }
+
   /* ---------- 채점 ---------- */
   function plain(v) { return String(v).replace(/<br>/g, " / ").replace(/\\\(|\\\)|\\displaystyle ?|\\text\{([^}]*)\}|\\tfrac\{([^}]*)\}\{([^}]*)\}/g, function (m0, a, n, dd) { return a != null ? a : n != null ? n + "/" + dd : ""; }); }
   function workText(s) { return s.log.map(function (l, k) { return MARK[k] + " " + plain(l.v); }).join("\n"); }
@@ -2569,6 +2716,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "glo
     else if (d.act === "final") go("final");
     else if (d.gate) checkGate(d.gate);
     else if (d.act === "map") go("map");
+    else if (d.act === "replayFinale") finale(S.ses);
     else if (d.act === "record") go("record");
     else if (d.act === "restart") restart();
     else if (d.act === "hint") { var hs = st(S.cur); hs.hintOpen = true; hs.hints = (hs.hints || 0) + 1; dirty = true; save(); render(); }
